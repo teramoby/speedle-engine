@@ -14,7 +14,7 @@ while the test is running can make the previous pin fail. Rerunning the
 same checkout still uses the old pin.
 
 ```sh
-gh workflow run release.yml --repo teramoby/speedle-plus \
+gh workflow run release.yml --repo teramoby/speedle-engine \
   --ref master -f version=vX.Y.Z -f commit=<40-character lowercase SHA>
 ```
 
@@ -277,5 +277,5 @@ File and directory names that start with `_` or `.` are not published.
 Redeploy the default branch without a new docs commit:
 
 ```sh
-gh workflow run pages.yml --repo teramoby/speedle-plus --ref master
+gh workflow run pages.yml --repo teramoby/speedle-engine --ref master
 ```

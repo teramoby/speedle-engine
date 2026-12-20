@@ -16,7 +16,7 @@ const weeklyRunner = ['self-hosted', 'charming-speedle-2'];
 // Weekly pins a single runner and verifies its full identity at runtime.
 const linuxModes = ['build', 'nightly', 'regression'];
 const routeFor = mode => mode === 'quick' ? 'ubuntu-latest' : linuxModes.includes(mode) ? pool : mode === 'weekly' ? weeklyRunner : anyRunner;
-const repository = 'teramoby/speedle-plus';
+const repository = 'teramoby/speedle-engine';
 function step(name) {
   const parts = source.split(`      - name: ${name}\n`);
   assert.equal(parts.length, 2, `Missing or ambiguous step ${name}`);
@@ -456,18 +456,18 @@ test('trusted events pin weekly to charming-speedle-2, build/nightly/regression 
 });
 test('forks, missing metadata, copied repositories and off-master schedules stay hosted regardless of inputs', () => {
   const missing = context('pull_request'); missing.event.pull_request.head.repo = null;
-  const forkBot = context('pull_request', 'outsider/speedle-plus'); forkBot.event.pull_request.user.type = 'Bot';
+  const forkBot = context('pull_request', 'outsider/speedle-engine'); forkBot.event.pull_request.user.type = 'Bot';
   const unknownAuthor = context('pull_request'); delete unknownAuthor.event.pull_request.user;
   const missingSender = context('push'); missingSender.event = {};
-  const foreignMaster = context('push', 'outsider/speedle-plus', 'outsider/speedle-plus');
+  const foreignMaster = context('push', 'outsider/speedle-engine', 'outsider/speedle-engine');
   foreignMaster.ref = 'refs/heads/master'; foreignMaster.event = {sender: {type: 'Bot'}};
   const branchSchedule = context('schedule'); branchSchedule.event = {};
-  const foreignSchedule = context('schedule', 'outsider/speedle-plus', 'outsider/speedle-plus'); foreignSchedule.ref = 'refs/heads/master';
-  const cases = [context('pull_request', 'outsider/speedle-plus'), missing,
+  const foreignSchedule = context('schedule', 'outsider/speedle-engine', 'outsider/speedle-engine'); foreignSchedule.ref = 'refs/heads/master';
+  const cases = [context('pull_request', 'outsider/speedle-engine'), missing,
     {repository, event_name: 'pull_request', event: {}}, {repository, event_name: 'pull_request', event: {pull_request: {}}},
     context('pull_request_target'), context('issue_comment'), context('unknown'),
-    context('push', 'outsider/speedle-plus', 'outsider/speedle-plus'),
-    context('workflow_dispatch', 'outsider/speedle-plus', 'outsider/speedle-plus'), context('push', undefined, ''),
+    context('push', 'outsider/speedle-engine', 'outsider/speedle-engine'),
+    context('workflow_dispatch', 'outsider/speedle-engine', 'outsider/speedle-engine'), context('push', undefined, ''),
     forkBot, unknownAuthor, missingSender, foreignMaster, branchSchedule, foreignSchedule];
   for (const github of cases) {
     for (const inputs of [...allModes.map(mode => ({mode})), {mode: 'self-hosted', ref: 'master'}]) {
@@ -781,7 +781,7 @@ test('nightly refuses a dispatch whose event payload is missing', () => {
 });
 test('official nightly refuses hosted and non-charming machines before running the suite', () => {
   const charming = {
-    GITHUB_WORKFLOW_REF: 'teramoby/speedle-plus/.github/workflows/nightly.yml@refs/heads/master',
+    GITHUB_WORKFLOW_REF: 'teramoby/speedle-engine/.github/workflows/nightly.yml@refs/heads/master',
     RUNNER_ENVIRONMENT: 'self-hosted', RUNNER_NAME: 'charming-speedle-2', RUNNER_OS: 'Linux', RUNNER_ARCH: 'X64',
   };
   for (const mismatch of [{RUNNER_ENVIRONMENT: 'github-hosted'}, {RUNNER_NAME: 'donkey-speedle'},

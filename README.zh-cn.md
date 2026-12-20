@@ -8,11 +8,11 @@
     <a href="https://discord.gg/uaY2xVsbbT">
         <img src="https://img.shields.io/badge/Discord-Speedle-5865F2?logo=discord&amp;logoColor=white">
     </a>
-    <a href="https://github.com/teramoby/speedle-plus/tags">
-        <img src="https://img.shields.io/github/tag/teramoby/speedle-plus.svg">
+    <a href="https://github.com/teramoby/speedle-engine/tags">
+        <img src="https://img.shields.io/github/tag/teramoby/speedle-engine.svg">
     </a>
-    <a href="https://github.com/teramoby/speedle-plus/issues">
-        <img src="https://img.shields.io/github/issues/teramoby/speedle-plus.svg">
+    <a href="https://github.com/teramoby/speedle-engine/issues">
+        <img src="https://img.shields.io/github/issues/teramoby/speedle-engine.svg">
     </a>
     <a href="https://996.icu/#/zh_CN">
         <img src="https://img.shields.io/badge/link-996.icu-red.svg">
@@ -33,7 +33,13 @@ Speedle 包括 Speedle 策略定义语言（Speedle Policy Definition Language�
 
 ## 我们是谁
 
-我们是Speedle项目的创始团队。因为大家知道的某些原因，我们都离开了Oracle，现在也不是Speedle项目的贡献者了。但是我们还在继续维护这个项目，所以建立了一个新项目，继续维护 Speedle。
+我们是 Speedle 项目的创始团队。离开 Oracle 后，我们继续独立维护 Speedle。
+
+## 仓库更名与 Go 模块路径
+
+GitHub 仓库已从 `teramoby/speedle-plus` 更名为 [teramoby/speedle-engine](https://github.com/teramoby/speedle-engine)。GitHub 会自动重定向旧地址，已有的 Git 远程地址仍可使用。
+
+**Go 模块路径仍为 `github.com/teramoby/speedle-plus`。** 请在 `go.mod`、`import`、`go get` 和 `go install` 中继续使用原路径。后续大版本再考虑是否迁移 Go 模块路径。
 
 ## 文档
 
@@ -180,8 +186,8 @@ helm install speedle oci://ghcr.io/teramoby/charts/speedle --version X.Y.Z
 ### 步骤
 
 ```
-git clone https://github.com/teramoby/speedle-plus.git
-cd speedle-plus
+git clone https://github.com/teramoby/speedle-engine.git
+cd speedle-engine
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads
 ls bin
 ```
@@ -207,10 +213,10 @@ go test $(go list ./pkg/... ./cmd/... ./api/... | grep -v -e adsgrpc -e pmsgrpc 
 如果您喜欢Speedle项目并愿意为它做些事情，我们将非常欢迎。您可以：
 
 0. 下载并使用Speedle，这是对Speedle项目的最大支持
-1. 在<https://github.com/teramoby/speedle-plus>右上角，为Speedle项目加颗星星
+1. 在<https://github.com/teramoby/speedle-engine>右上角，为Speedle项目加颗星星
 2. 帮助推广Speedle项目，向您的同事，同学，朋友介绍Speedle
 3. 如果不介意的话，您可以告诉我们您如何在项目里使用Speedle
-4. 通过<https://github.com/teramoby/speedle-plus/issues>告诉我们您使用过程中发现的问题
-5. 通过<https://github.com/teramoby/speedle-plus/issues>告诉我们您希望在Speedle中出现的新功能
+4. 通过<https://github.com/teramoby/speedle-engine/issues>告诉我们您使用过程中发现的问题
+5. 通过<https://github.com/teramoby/speedle-engine/issues>告诉我们您希望在Speedle中出现的新功能
 6. 参与Speedle的开发，通过 Discord 联系我们，我们将告诉您接下来的步骤
 

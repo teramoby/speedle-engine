@@ -28,7 +28,7 @@ const base = 'a'.repeat(40), head = 'b'.repeat(40);
 const marker = '<!-- speedle-plus-reviewbot-command:review:issue_comment:123 -->';
 const bot = {id: 2, login: 'github-actions[bot]', type: 'Bot'};
 const human = {id: 1, login: 'maintainer', type: 'User'};
-const pullUrl = 'https://api.github.com/repos/teramoby/speedle-plus/pulls/7';
+const pullUrl = 'https://api.github.com/repos/teramoby/speedle-engine/pulls/7';
 const encode = value => Buffer.from(value).toString('base64');
 const decode = value => Buffer.from(value, 'base64').toString('utf8');
 function harness(options = {}) {
@@ -37,19 +37,19 @@ function harness(options = {}) {
   const outputs = {};
   const comment = {
     id: 123, body: options.body ?? '@reviewbot review', user: options.user ?? human,
-    html_url: 'https://github.com/teramoby/speedle-plus/pull/7#issuecomment-123',
+    html_url: 'https://github.com/teramoby/speedle-engine/pull/7#issuecomment-123',
     created_at: '2026-01-01T00:00:00Z', pull_request_url: pullUrl,
     ...(options.comment || {}),
   };
   const run = {
     id: 456, name: 'ReviewBot Inline Command', path: '.github/workflows/reviewbot-inline.yml',
     event: 'pull_request_review_comment', conclusion: 'success', display_title: 'ReviewBot inline comment 123',
-    actor: human, head_repository: {full_name: 'teramoby/speedle-plus'}, head_sha: head,
+    actor: human, head_repository: {full_name: 'teramoby/speedle-engine'}, head_sha: head,
     created_at: '2026-01-01T00:00:01Z', pull_requests: [{number: 7, url: pullUrl}],
     ...(options.run || {}),
   };
   const context = {
-    eventName, repo: {owner: 'teramoby', repo: 'speedle-plus'},
+    eventName, repo: {owner: 'teramoby', repo: 'speedle-engine'},
     serverUrl: 'https://github.com', apiUrl: 'https://api.github.com', runId: 999,
     payload: {comment: options.payloadComment || comment, workflow_run: run, issue: {number: 7, pull_request: {}}, pull_request: {number: 7}},
   };
@@ -69,7 +69,7 @@ function harness(options = {}) {
         get: async args => {
           calls.pulls.push(args);
           return {data: {state: options.state || 'open', base: {sha: base}, head: {
-            sha: head, repo: {full_name: options.fork ? 'outsider/speedle-plus' : 'teramoby/speedle-plus'},
+            sha: head, repo: {full_name: options.fork ? 'outsider/speedle-engine' : 'teramoby/speedle-engine'},
           }}};
         },
         listReviews: endpoint('reviews'), listReviewComments: endpoint('reviewComments'),
@@ -177,7 +177,7 @@ test('inline bridge reads authoritative comment body, identity and PR from GitHu
 test('inline bridge rejects wrong workflow identity, event, outcome, repository and title before comment lookup', async () => {
   for (const run of [
     {event: 'push'}, {conclusion: 'failure'}, {name: 'Other workflow'},
-    {path: '.github/workflows/other.yml'}, {head_repository: {full_name: 'outsider/speedle-plus'}},
+    {path: '.github/workflows/other.yml'}, {head_repository: {full_name: 'outsider/speedle-engine'}},
     {actor: bot}, {display_title: 'ReviewBot inline comment 123 extra'},
     {display_title: 'ReviewBot inline comment 0'}, {display_title: 'ReviewBot inline comment 01'},
     {display_title: 'ReviewBot inline comment 9007199254740993'}, {display_title: undefined},
@@ -209,10 +209,10 @@ test('inline bridge rejects stale, future and invalid comment or router timestam
 });
 test('inline bridge only accepts the GitHub API pull-request URL of this repository', async () => {
   for (const url of [
-    'https://api.github.com.evil.test/repos/teramoby/speedle-plus/pulls/7',
-    'https://api.github.com/repos/outsider/speedle-plus/pulls/7',
-    'https://api.github.com/repos/teramoby/speedle-plus/issues/7', `${pullUrl}?x=1`, `${pullUrl}#fragment`,
-    'not a URL', 'https://api.github.com/repos/teramoby/speedle-plus/pulls/9007199254740993',
+    'https://api.github.com.evil.test/repos/teramoby/speedle-engine/pulls/7',
+    'https://api.github.com/repos/outsider/speedle-engine/pulls/7',
+    'https://api.github.com/repos/teramoby/speedle-engine/issues/7', `${pullUrl}?x=1`, `${pullUrl}#fragment`,
+    'not a URL', 'https://api.github.com/repos/teramoby/speedle-engine/pulls/9007199254740993',
   ]) {
     const h = harness({eventName: 'workflow_run', apiComment: {pull_request_url: url}}); await h.run('prepare');
     assert.equal(h.outputs.should_run, 'false'); assert.equal(h.calls.permissions.length, 0); assert.deepEqual(reactions(h), []);
@@ -229,7 +229,7 @@ test('empty source-run PR metadata requires GitHub commit association rather tha
   for (const pull_requests of [[], undefined]) {
     const h = harness({eventName: 'workflow_run', run: {pull_requests}}); await h.run('prepare');
     assert.equal(h.outputs.should_run, 'true'); assert.equal(h.calls.associations.length, 1);
-    assert.equal(h.calls.associations[0].commit_sha, head); assert.equal(h.calls.associations[0].repo, 'speedle-plus');
+    assert.equal(h.calls.associations[0].commit_sha, head); assert.equal(h.calls.associations[0].repo, 'speedle-engine');
   }
   for (const associatedPulls of [[], [{number: 8, url: pullUrl}], [{number: 7, url: 'https://api.github.com/repos/outsider/repo/pulls/7'}]]) {
     const h = harness({eventName: 'workflow_run', run: {pull_requests: []}, associatedPulls}); await h.run('prepare');

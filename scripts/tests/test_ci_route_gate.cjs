@@ -8,7 +8,7 @@ const test = require('node:test');
 const root = path.resolve(__dirname, '../..');
 const gate = require('../ci/ci-route-gate.cjs');
 const classifierSource = fs.readFileSync(path.join(root, 'scripts/ci/classify-changes.sh'), 'utf8');
-const repository = 'teramoby/speedle-plus';
+const repository = 'teramoby/speedle-engine';
 const repositoryId = 7;
 const base = '1'.repeat(40);
 const head = '2'.repeat(40);
@@ -25,7 +25,7 @@ function job(name, conclusion = 'success', steps) {
 // and name; the pull request shape reports the full repository. Both expose
 // the same id.
 function association(number, ref = 'master', id = repositoryId) {
-  return {number, base: {ref, repo: {id, name: 'speedle-plus'}}};
+  return {number, base: {ref, repo: {id, name: 'speedle-engine'}}};
 }
 
 // A run's latest attempt starts later the larger its ID, unless a test sets
@@ -54,7 +54,7 @@ function pullRequest(labels = [], overrides = {}) {
   return {
     number: 590,
     state: 'open',
-    base: {sha: base, ref: 'master', repo: {id: repositoryId, full_name: repository, name: 'speedle-plus', default_branch: 'master'}},
+    base: {sha: base, ref: 'master', repo: {id: repositoryId, full_name: repository, name: 'speedle-engine', default_branch: 'master'}},
     head: {sha: head},
     labels: labels.map(name => ({name})),
     ...overrides,
@@ -224,7 +224,7 @@ test('a renamed workflow is rejected instead of publishing a route success', () 
 
 test('a pull request retargeted away from the default base publishes failure', () => {
   const pr = pullRequest([], {
-    base: {sha: base, ref: 'release', repo: {id: repositoryId, full_name: repository, name: 'speedle-plus', default_branch: 'master'}},
+    base: {sha: base, ref: 'release', repo: {id: repositoryId, full_name: repository, name: 'speedle-engine', default_branch: 'master'}},
   });
   const fixture = fixtureApi({run: run(), pr, files: ['docs/guide.md'], jobs: jobs({build: true})});
   const result = gate.runGate({repository, runId: 101, publish: true}, fixture.api);
@@ -254,7 +254,7 @@ test('open pull requests sharing a head and base keep one verdict', () => {
   // A fork copies the commit and opens it against the same base: the
   // classification is identical, so the collision neither blocks nor changes
   // the verdict.
-  const second = pullRequest([], {number: 591, head: {sha: head, repo: {id: 99, name: 'speedle-plus'}}});
+  const second = pullRequest([], {number: 591, head: {sha: head, repo: {id: 99, name: 'speedle-engine'}}});
   for (const [index, owner] of [first, second].entries()) {
     const fixture = fixtureApi({
       run: run({pull_requests: [association(owner.number)]}),
@@ -299,7 +299,7 @@ test('a newer failure of a same-base sibling is restored after an older success 
   // fails and its gate publishes first; 590's delayed gate then writes its
   // older success, sees 591's completed run and publishes that verdict again.
   const first = pullRequest([], {number: 590});
-  const second = pullRequest([], {number: 591, head: {sha: head, repo: {id: 99, name: 'speedle-plus'}}});
+  const second = pullRequest([], {number: 591, head: {sha: head, repo: {id: 99, name: 'speedle-engine'}}});
   const current = run();
   const sibling = run({id: 102, conclusion: 'failure', pull_requests: [association(591)],
     html_url: 'https://example.invalid/actions/runs/102'});
@@ -338,11 +338,11 @@ test('an open sibling on another base fails the shared head even for an associat
   const master = pullRequest([], {number: 590});
   const release = pullRequest([], {
     number: 591,
-    base: {sha: base, ref: 'release', repo: {id: repositoryId, full_name: repository, name: 'speedle-plus', default_branch: 'master'}},
+    base: {sha: base, ref: 'release', repo: {id: repositoryId, full_name: repository, name: 'speedle-engine', default_branch: 'master'}},
   });
   const mirrored = pullRequest([], {
     number: 592,
-    base: {sha: base, ref: 'master', repo: {id: 8, full_name: 'mirror/speedle-plus', name: 'speedle-plus', default_branch: 'master'}},
+    base: {sha: base, ref: 'master', repo: {id: 8, full_name: 'mirror/speedle-engine', name: 'speedle-engine', default_branch: 'master'}},
   });
   // The status is keyed by SHA and every open pull request at the head wears
   // it, so a sibling on another base identity makes the head fail closed.
@@ -373,7 +373,7 @@ test('a run without an association fails closed when the open pull requests disa
   const master = pullRequest([], {number: 590});
   const release = pullRequest([], {
     number: 591,
-    base: {sha: base, ref: 'release', repo: {id: repositoryId, full_name: repository, name: 'speedle-plus', default_branch: 'master'}},
+    base: {sha: base, ref: 'release', repo: {id: repositoryId, full_name: repository, name: 'speedle-engine', default_branch: 'master'}},
   });
   const fixture = fixtureApi({
     run: run({pull_requests: []}), pr: master, files: ['docs/guide.md'], jobs: jobs({build: true}),
@@ -458,7 +458,7 @@ test('the ownership lookup reads every page of open pull requests at the head', 
 test('the run association selects its pull request among shared commits', () => {
   const release = pullRequest([], {
     number: 591,
-    base: {sha: base, ref: 'release', repo: {id: repositoryId, full_name: repository, name: 'speedle-plus', default_branch: 'master'}},
+    base: {sha: base, ref: 'release', repo: {id: repositoryId, full_name: repository, name: 'speedle-engine', default_branch: 'master'}},
   });
   const fixture = fixtureApi({
     run: run({pull_requests: [{number: 591}]}), pr: release, files: ['docs/guide.md'],
@@ -807,7 +807,7 @@ test('the gate job and step names match the CI workflow', () => {
   const uses = [...ci.matchAll(/^    uses: (.+)$/gm)].map(match => match[1]);
   assert.ok(uses.length > 0);
   for (const value of uses) {
-    assert.equal(value, 'teramoby/speedle-plus/.github/workflows/go-ci-worker.yml@master',
+    assert.equal(value, 'teramoby/speedle-engine/.github/workflows/go-ci-worker.yml@master',
       'the gate trusts called job names only when the worker is pinned');
   }
   assert.deepEqual(gate.GUARDED_WORKFLOW_PATHS, ['.github/workflows/ci.yml', '.github/workflows/go-ci-worker.yml']);

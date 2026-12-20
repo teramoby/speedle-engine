@@ -346,7 +346,7 @@ class PublishTapRetryTest(unittest.TestCase):
             "TAP_BARE": str(tap_bare),
             "HOMEBREW_TAP_TOKEN": "fixture-token",
             "GITHUB_TOKEN": "fixture-source-token",
-            "GITHUB_REPOSITORY": "teramoby/speedle-plus",
+            "GITHUB_REPOSITORY": "teramoby/speedle-engine",
             "GITHUB_WORKSPACE": str(workspace),
             "VERSION": "v1.7.0",
             "CHECKSUMS": str(homebrew / "checksums.txt"),
@@ -369,11 +369,11 @@ class PublishTapRetryTest(unittest.TestCase):
         if fail_paths:
             self.assertNotEqual(completed.returncode, 0)
             self.assertIn("fixture path discovery failed", combined)
-            self.assertNotIn("Pushed homebrew-v1.7.0 to teramoby/speedle-plus", combined)
+            self.assertNotIn("Pushed homebrew-v1.7.0 to teramoby/speedle-engine", combined)
             listed = subprocess.check_output(
                 ["git", "ls-remote", "--heads", str(source_bare), "homebrew-v1.7.0"], text=True)
             self.assertEqual(listed.strip(), "")
-            self.assertNotIn("pr create --repo teramoby/speedle-plus", gh_log.read_text())
+            self.assertNotIn("pr create --repo teramoby/speedle-engine", gh_log.read_text())
             return
         self.assertEqual(completed.returncode, 0, combined)
         listed = subprocess.run(
@@ -394,7 +394,7 @@ class PublishTapRetryTest(unittest.TestCase):
         else:
             self.assertEqual(listed.strip(), "")
             self.assertIn("deployment/homebrew already matches v1.7.0.", completed.stdout)
-            self.assertNotIn("pr create", log.split("teramoby/speedle-plus")[-1])
+            self.assertNotIn("pr create", log.split("teramoby/speedle-engine")[-1])
         if existing_tap_branch:
             self.assertNotIn("unknown revision", combined)
             self.assertIn("Pushed homebrew-v1.7.0", completed.stdout)

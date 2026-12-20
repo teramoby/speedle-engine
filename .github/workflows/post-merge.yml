@@ -16,7 +16,7 @@ jobs:
   # worker's host lock serializes them with the other test runs.
   run:
     name: run
-    uses: teramoby/speedle-plus/.github/workflows/go-ci-worker.yml@master
+    uses: teramoby/speedle-engine/.github/workflows/go-ci-worker.yml@master
     with:
       mode: regression
 
@@ -28,7 +28,7 @@ jobs:
   report:
     name: report
     needs: run
-    if: always() && github.repository == 'teramoby/speedle-plus'
+    if: always() && github.repository == 'teramoby/speedle-engine'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

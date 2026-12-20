@@ -2,7 +2,7 @@
 
 The repository uses two self-hosted Linux x64 runners and one self-hosted
 macOS ARM64 runner, registered to the `teramoby` organization. Their dedicated
-`Speedle` runner group allows only `teramoby/speedle-plus`, including this
+`Speedle` runner group allows only `teramoby/speedle-engine`, including this
 public repository. It does not reuse or change `pavulabs` registrations or
 the `teramoby` default group's access policy.
 
@@ -55,10 +55,10 @@ self-hosted runner. See [ReviewBot](REVIEWBOT.md) for its merge gates.
 
 The group also restricts access to these exact default-branch workflows:
 
-- `teramoby/speedle-plus/.github/workflows/go-ci-worker.yml@refs/heads/master`
-- `teramoby/speedle-plus/.github/workflows/reviewbot.yml@refs/heads/master`
-- `teramoby/speedle-plus/.github/workflows/reviewbot-command.yml@refs/heads/master`
-- `teramoby/speedle-plus/.github/workflows/mongodb-nightly-validation.yml@refs/heads/master`
+- `teramoby/speedle-engine/.github/workflows/go-ci-worker.yml@refs/heads/master`
+- `teramoby/speedle-engine/.github/workflows/reviewbot.yml@refs/heads/master`
+- `teramoby/speedle-engine/.github/workflows/reviewbot-command.yml@refs/heads/master`
+- `teramoby/speedle-engine/.github/workflows/mongodb-nightly-validation.yml@refs/heads/master`
 
 `ci.yml` calls the reusable Go worker at `@master`. Jobs are defined in that
 trusted callee, which derives runner eligibility and checkout SHA from the

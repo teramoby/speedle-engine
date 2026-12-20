@@ -9,7 +9,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '../..');
-const canonical = 'teramoby/speedle-plus';
+const canonical = 'teramoby/speedle-engine';
 const labels = ['self-hosted', 'speedle-runner'];
 const read = name => fs.readFileSync(path.join(root, '.github/workflows', name), 'utf8');
 const sources = {
@@ -169,7 +169,7 @@ test('only validated local authors can use Speedle for automatic reviews', () =>
     for (const local_author of ['true', 'false', '']) {
       const needs = {...preflight, prepare: {outputs: {local_author}}};
       assert.deepEqual(route(block, human, {}, null, needs), local_author === 'true' ? labels : 'ubuntu-24.04');
-      assert.equal(route(block, {...human, repository: 'outsider/speedle-plus'}, {}, null, needs), 'ubuntu-24.04');
+      assert.equal(route(block, {...human, repository: 'outsider/speedle-engine'}, {}, null, needs), 'ubuntu-24.04');
     }
     assert.equal(route(block, human, {}, null, preflight), 'ubuntu-24.04');
   }
@@ -225,8 +225,8 @@ test('inline pointer stays hosted and secret-bearing command receiver keeps defa
   assert.match(job.commands.analyze, /needs\.prepare\.outputs\.should_run == 'true'/);
   assert.match(job.commands.publish, /needs\.prepare\.outputs\.should_run == 'true'/);
 });
-const nightlyWorker = 'teramoby/speedle-plus/.github/workflows/mongodb-nightly-validation.yml@master';
-const worker = 'teramoby/speedle-plus/.github/workflows/go-ci-worker.yml@master';
+const nightlyWorker = 'teramoby/speedle-engine/.github/workflows/mongodb-nightly-validation.yml@master';
+const worker = 'teramoby/speedle-engine/.github/workflows/go-ci-worker.yml@master';
 function workerInputs(block, id) {
   assert.equal(value(block, 'uses'), worker, id);
   assert.doesNotMatch(block, /^    (?:runs-on|steps|container|env|secrets|timeout-minutes|strategy):/m, id);
@@ -278,38 +278,49 @@ test('only the hosted scheduler dispatches the nightly suite automatically, once
   assert.match(scheduler, /^  workflow_dispatch:\n\npermissions: \{\}/m);
   assert.match(scheduler, /group: nightly-scheduler\n  cancel-in-progress: false/);
   assert.equal(route(dispatch), 'ubuntu-latest');
-  assert.equal(value(dispatch, 'if'), "github.repository == 'teramoby/speedle-plus' && github.ref == 'refs/heads/master'");
+  assert.equal(value(dispatch, 'if'), "github.repository == 'teramoby/speedle-engine' && github.ref == 'refs/heads/master'");
   assert.doesNotMatch(scheduler, /uses:|secrets\./);
   assert.doesNotMatch(sources.nightly, /^  schedule:/m);
 
   // Run the real decision script with a fixed clock and no network access.
   const check = script(dispatch, 'Dispatch once per Beijing evening');
-  function tick(time, count = '0', after = '1') {
-    const result = spawnSync('bash', ['-c', `
-      sleep() {
-        if [[ "$AFTER" == delayed && "$1" == 4 ]]; then COUNT=1; fi
-      }
-      date() {
-        [[ "$TZ" == Asia/Shanghai && "$1" == '+%F %H%M' ]] || return 1
-        echo "2026-12-14 $CLOCK"
-      }
-      gh() {
-        echo "$*" >&2
-        if [[ "$3" == GET ]]; then
-          [[ "$COUNT" != error ]] || return 1
-          echo "$COUNT"
-        elif [[ "$3" == POST ]]; then
-          [[ "$AFTER" != rejected ]] || return 1
-          if [[ "$AFTER" == delayed ]]; then COUNT=0; else COUNT="$AFTER"; fi
-        else
-          return 1
-        fi
-      }
-      ${check}
-    `], {encoding: 'utf8', env: {CLOCK: time, COUNT: count, AFTER: after}});
-    return {status: result.status, calls: result.stderr.trim()};
+  assert.doesNotMatch(check, /teramoby\/speedle-engine/);
+  function tick(time, count = '0', after = '1', repo = canonical) {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'nightly-schedule-'));
+    const callsFile = path.join(directory, 'calls');
+    fs.writeFileSync(callsFile, '');
+    const env = {CLOCK: time, COUNT: count, AFTER: after, CALLS: callsFile};
+    if (repo !== null) env.GITHUB_REPOSITORY = repo;
+    try {
+      const result = spawnSync('bash', ['-c', `
+        sleep() {
+          if [[ "$AFTER" == delayed && "$1" == 4 ]]; then COUNT=1; fi
+        }
+        date() {
+          [[ "$TZ" == Asia/Shanghai && "$1" == '+%F %H%M' ]] || return 1
+          echo "2026-12-14 $CLOCK"
+        }
+        gh() {
+          echo "$*" >> "$CALLS"
+          if [[ "$3" == GET ]]; then
+            [[ "$COUNT" != error ]] || return 1
+            echo "$COUNT"
+          elif [[ "$3" == POST ]]; then
+            [[ "$AFTER" != rejected ]] || return 1
+            if [[ "$AFTER" == delayed ]]; then COUNT=0; else COUNT="$AFTER"; fi
+          else
+            return 1
+          fi
+        }
+        ${check}
+      `], {encoding: 'utf8', env});
+      assert.ok(!result.error, `scheduler script could not run: ${result.error}`);
+      return {status: result.status, calls: fs.readFileSync(callsFile, 'utf8').trim()};
+    } finally {
+      fs.rmSync(directory, {recursive: true, force: true});
+    }
   }
-  const target = 'repos/teramoby/speedle-plus/actions/workflows/nightly.yml';
+  const target = 'repos/teramoby/speedle-engine/actions/workflows/nightly.yml';
   const lookup = `api -X GET ${target}/runs -f branch=master -f event=workflow_dispatch`
     + ' -f actor=github-actions[bot] -f created=>=2026-12-14T12:00:00Z --jq .total_count';
   const send = `api -X POST ${target}/dispatches -f ref=master`;
@@ -328,6 +339,9 @@ test('only the hosted scheduler dispatches the nightly suite automatically, once
     assert.deepEqual(tick('2217', count), {status: 1, calls: lookup});
     assert.deepEqual(tick('2117', '0', count), {status: 1, calls: [lookup, send, lookup].join('\n')});
   }
+  for (const repo of [null, '']) {
+    assert.deepEqual(tick('2117', '0', '1', repo), {status: 1, calls: ''});
+  }
 });
 test('scheduled suites run through the worker and report from a hosted job', () => {
   assert.match(sources.weekly, /^    - cron: '0 11 \* \* 0'$/m);  // Sunday 19:00 GMT+8
@@ -344,7 +358,7 @@ test('scheduled suites run through the worker and report from a hosted job', () 
     const report = job[kind].report;
     assert.equal(route(report), 'ubuntu-latest');
     assert.match(report, /needs: run$/m);
-    assert.match(report, /if: always\(\) && github.repository == 'teramoby\/speedle-plus'/);
+    assert.match(report, /if: always\(\) && github.repository == 'teramoby\/speedle-engine'/);
     assert.match(report, /permissions:\n      contents: read\n      issues: write\n/);
     assert.match(report, /persist-credentials: false/);
     assert.match(report, /ARK_API_KEY: \$\{\{ secrets.ARK_API_KEY \}\}/);
@@ -383,7 +397,7 @@ test('scheduled suites run through the worker and report from a hosted job', () 
 // from every workflow's `runs-on`. Refresh this snapshot when a registration
 // or one of its labels changes:
 //   gh api --paginate orgs/teramoby/actions/runners --jq '.runners[] | {name, os, labels: [.labels[].name]}'
-//   gh api --paginate repos/teramoby/speedle-plus/actions/runners --jq '.runners[] | {name, os, labels: [.labels[].name]}'
+//   gh api --paginate repos/teramoby/speedle-engine/actions/runners --jq '.runners[] | {name, os, labels: [.labels[].name]}'
 // A task routed to labels no registered runner carries queues until cancelled;
 // one routed to a host its identity guard rejects fails before any test runs.
 // A runner identity is removed from a guard only after its registration no
@@ -430,18 +444,36 @@ function assertRoutedToAcceptedRunners(mode, event, routed) {
   }
   return candidates;
 }
+test('the old repository name is a Go module path, never a trusted Actions identity', () => {
+  const old = 'teramoby/speedle-plus';
+  const module = fs.readFileSync(path.join(root, 'go.mod'), 'utf8').match(/^module (\S+)/m)[1];
+  assert.equal(module, 'github.com/' + old);
+  const former = github('workflow_dispatch', old, {
+    repository: old, ref: 'refs/heads/master', workflow_ref: old + '/.github/workflows/nightly.yml@refs/heads/master',
+  });
+  assert.equal(route(job.worker.execute, former, {}, {mode: 'test'}), 'ubuntu-latest');
+  assert.equal(evaluate(value(jobs(read('nightly-schedule.yml')).dispatch, 'if'), former), false);
+  assert.equal(evaluate(value(job.nightly.run, 'if'), former), false);
+  const allowed = value(job.mongodb.nightly, 'if');
+  assert.equal(evaluate(allowed, former), false);
+  assert.equal(evaluate(allowed, {...former, repository: canonical}), false);
+  const needs = {...preflightOutput(labels), prepare: {outputs: {local_author: 'true'}}};
+  for (const id of ['review', 'publish']) {
+    assert.equal(route(job.review[id], {...former, event_name: 'workflow_run'}, {}, null, needs), 'ubuntu-24.04');
+  }
+});
 test('official nightly invokes the self-hosted worker only in the canonical dispatch context', () => {
   const gate = value(job.nightly.run, 'if');
   const dispatch = github('workflow_dispatch');
   assert.equal(evaluate(gate, dispatch), true);
-  assert.equal(evaluate(gate, {...dispatch, repository: 'other/speedle-plus'}), false);
+  assert.equal(evaluate(gate, {...dispatch, repository: 'other/speedle-engine'}), false);
   for (const event of ['pull_request', 'schedule', 'push']) assert.equal(evaluate(gate, github(event)), false);
   const pinned = job.mongodb.nightly;
   const allowed = value(pinned, 'if');
   const official = {...dispatch, workflow_ref: canonical + '/.github/workflows/nightly.yml@refs/heads/master'};
   assert.equal(evaluate(allowed, official), true);
   assert.equal(evaluate(allowed, {...official, event_name: 'pull_request'}), false);
-  assert.equal(evaluate(allowed, {...official, repository: 'other/speedle-plus'}), false);
+  assert.equal(evaluate(allowed, {...official, repository: 'other/speedle-engine'}), false);
   assert.equal(evaluate(allowed, {...official, workflow_ref: 'another.yml'}), false);
   for (const manual of [job.mongodb.mongodb, job.mongodb['shared-inventory']]) {
     assert.equal(evaluate(value(manual, 'if').slice(3, -2), official), false);
@@ -820,7 +852,7 @@ function assertInventoryMatchesLive(live) {
 }
 function liveRunners() {
   const runners = [];
-  for (const endpoint of ['orgs/teramoby/actions/runners', 'repos/teramoby/speedle-plus/actions/runners']) {
+  for (const endpoint of ['orgs/teramoby/actions/runners', 'repos/teramoby/speedle-engine/actions/runners']) {
     const result = spawnSync('gh',
       ['api', '--paginate', endpoint, '--jq', '.runners[] | {name, os, labels: [.labels[].name]}'],
       {encoding: 'utf8'});
@@ -878,7 +910,7 @@ test('every merge to master runs the file regression and reports failures from a
   const report = job.postMerge.report;
   assert.equal(route(report), 'ubuntu-latest');
   assert.match(report, /needs: run$/m);
-  assert.match(report, /if: always\(\) && github.repository == 'teramoby\/speedle-plus'/);
+  assert.match(report, /if: always\(\) && github.repository == 'teramoby\/speedle-engine'/);
   assert.match(report, /permissions:\n      contents: read\n      issues: write\n/);
   assert.match(report, /persist-credentials: false/);
   assert.match(report, /name: regression-results/);
@@ -958,7 +990,7 @@ test('Fiona CI trial runs the worker and ReviewBot commands without touching CI 
 test('named shared runners are inventory-only, have no token permissions and never run checkout or regression steps', () => {
   const inventory = job.mongodb['shared-inventory'];
   assert.equal(value(inventory, 'permissions'), '{}');
-  assert.match(value(inventory, 'if'), /github\.repository == 'teramoby\/speedle-plus'/);
+  assert.match(value(inventory, 'if'), /github\.repository == 'teramoby\/speedle-engine'/);
   assert.match(value(inventory, 'if'), /github\.event_name == 'workflow_dispatch'/);
   assert.doesNotMatch(inventory, /\buses:|secrets\.|vars\.|GITHUB_TOKEN|actions\/checkout|scripts\//);
   assert.deepEqual([...inventory.matchAll(/^      - name: (.+)$/gm)].map(match => match[1]),
@@ -1005,7 +1037,7 @@ test('named shared runners are inventory-only, have no token permissions and nev
   }
   const validInputs = {runner: 'charming-ci-1', inventory_only: 'true'};
   assert.equal(enabled(inventory, github('workflow_dispatch', canonical,
-    {repository: 'outsider/speedle-plus', event: {inputs: validInputs}})), false);
+    {repository: 'outsider/speedle-engine', event: {inputs: validInputs}})), false);
   assert.equal(enabled(inventory, github('pull_request', canonical, {event: {inputs: validInputs}})), false);
   const lint = fs.readFileSync(path.join(root, '.github/actionlint.yaml'), 'utf8');
   for (const label of ['speedle-shared', ...sharedInventoryChoices]) {

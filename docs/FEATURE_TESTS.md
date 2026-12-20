@@ -27,7 +27,7 @@ The [nightly scheduler](MYSQL_TESTS.md#nightly-and-manual-runs) targets
 runners without sending the scheduled report:
 
 ```sh
-gh workflow run nightly.yml --repo teramoby/speedle-plus \
+gh workflow run nightly.yml --repo teramoby/speedle-engine \
   --ref codex/feature-coverage-audit -f stores_only=true
 ```
 

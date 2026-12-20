@@ -7,7 +7,7 @@ const path = require('node:path');
 const {spawnSync} = require('node:child_process');
 
 const CI_WORKFLOW_NAME = 'Speedle CI';
-const TRUSTED_REPOSITORY = 'teramoby/speedle-plus';
+const TRUSTED_REPOSITORY = 'teramoby/speedle-engine';
 // The workflow files whose job and step names this gate verifies. A
 // pull_request run executes them from the request's merge commit when the
 // caller references them locally, so the names are only trustworthy when the

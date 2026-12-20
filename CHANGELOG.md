@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The GitHub repository was renamed from `teramoby/speedle-plus` to
+  [`teramoby/speedle-engine`](https://github.com/teramoby/speedle-engine).
+  GitHub redirects the old repository URL. The Go module path remains
+  `github.com/teramoby/speedle-plus`, so existing Go projects need no changes.
+  We'll consider a module path change only for a future major release.
+
 ## v1.10.1
 
 - ADS uses fewer allocations when preparing request attributes, encoding

@@ -179,7 +179,7 @@ jobs:
     name: lint
     needs: changes
     if: needs.changes.outputs.full == 'true' && needs.changes.outputs.go == 'true'
-    uses: teramoby/speedle-plus/.github/workflows/go-ci-worker.yml@master
+    uses: teramoby/speedle-engine/.github/workflows/go-ci-worker.yml@master
     with:
       mode: lint
 
@@ -189,7 +189,7 @@ jobs:
     name: test
     needs: changes
     if: needs.changes.outputs.full == 'true'
-    uses: teramoby/speedle-plus/.github/workflows/go-ci-worker.yml@master
+    uses: teramoby/speedle-engine/.github/workflows/go-ci-worker.yml@master
     with:
       mode: test
 
@@ -197,7 +197,7 @@ jobs:
     name: build
     needs: changes
     if: needs.changes.outputs.full == 'true' && (needs.changes.outputs.go == 'true' || needs.changes.outputs.website == 'true' || needs.changes.outputs.docs == 'true')
-    uses: teramoby/speedle-plus/.github/workflows/go-ci-worker.yml@master
+    uses: teramoby/speedle-engine/.github/workflows/go-ci-worker.yml@master
     with:
       mode: build
 
@@ -205,7 +205,7 @@ jobs:
     name: quick
     needs: changes
     if: needs.changes.outputs.full != 'true'
-    uses: teramoby/speedle-plus/.github/workflows/go-ci-worker.yml@master
+    uses: teramoby/speedle-engine/.github/workflows/go-ci-worker.yml@master
     with:
       mode: quick
 

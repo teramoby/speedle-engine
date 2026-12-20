@@ -2,9 +2,28 @@
 
 We welcome your contributions! There are multiple ways to contribute.
 
+## Existing clones
+
+GitHub redirects the old `teramoby/speedle-plus` repository URL to
+[`teramoby/speedle-engine`](https://github.com/teramoby/speedle-engine).
+If `origin` points to the original repository over HTTPS, you can update it
+without cloning again.
+
+```sh
+git remote set-url origin https://github.com/teramoby/speedle-engine.git
+```
+
+If `origin` points to your fork, leave it in place and update the remote
+that tracks this repository (usually `upstream`). Keep
+`github.com/teramoby/speedle-plus` in `go.mod` and Go imports.
+
+If your GitHub Actions workflow calls a reusable workflow from this repository,
+update the repository name in `uses:` to `teramoby/speedle-engine`.
+[GitHub Actions does not follow redirects for reusable workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#access-to-reusable-workflows).
+
 ## Promotion
 
-If you like the Speedle project, please let your colleagues/friends know the project. You may consider to _star_ [the project at GitHub](https://github.com/teramoby/speedle-plus). So that more people can find the project.
+If you like the Speedle project, please let your colleagues/friends know the project. You may consider to _star_ [the project at GitHub](https://github.com/teramoby/speedle-engine). So that more people can find the project.
 
 And sharing us your success story with Speedle would be greatly appreciated if you don't mind.
 
@@ -17,7 +36,7 @@ Join the [Speedle Discord community](https://discord.gg/uaY2xVsbbT). You can als
 
 ## Issues
 
-If you hit a bug or have an enhancement request then file a [GitHub issue](https://github.com/teramoby/speedle-plus/issues).
+If you hit a bug or have an enhancement request then file a [GitHub issue](https://github.com/teramoby/speedle-engine/issues).
 
 If you report a bug, please include:
 

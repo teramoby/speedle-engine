@@ -186,7 +186,7 @@ jobs:
     # rather than re-reading the variable after validation.
     needs: [prepare, runner-preflight]
     runs-on: >-
-      ${{ github.repository == 'teramoby/speedle-plus' && needs.prepare.outputs.local_author == 'true' && fromJSON(needs.runner-preflight.outputs.runs_on) || 'ubuntu-24.04' }}
+      ${{ github.repository == 'teramoby/speedle-engine' && needs.prepare.outputs.local_author == 'true' && fromJSON(needs.runner-preflight.outputs.runs_on) || 'ubuntu-24.04' }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -558,7 +558,7 @@ jobs:
     needs: [prepare, review]
     if: always() && !cancelled() && needs.review.result != 'skipped'
     runs-on: >-
-      ${{ github.repository == 'teramoby/speedle-plus' && needs.prepare.outputs.local_author == 'true' && fromJSON('["self-hosted","speedle-runner"]') || 'ubuntu-24.04' }}
+      ${{ github.repository == 'teramoby/speedle-engine' && needs.prepare.outputs.local_author == 'true' && fromJSON('["self-hosted","speedle-runner"]') || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
       pull-requests: write

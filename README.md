@@ -8,14 +8,14 @@
     <a href="https://discord.gg/uaY2xVsbbT">
         <img src="https://img.shields.io/badge/Discord-Speedle-5865F2?logo=discord&amp;logoColor=white">
     </a>
-    <a href="https://github.com/teramoby/speedle-plus/tags">
-        <img src="https://img.shields.io/github/tag/teramoby/speedle-plus.svg">
+    <a href="https://github.com/teramoby/speedle-engine/tags">
+        <img src="https://img.shields.io/github/tag/teramoby/speedle-engine.svg">
     </a>
-    <a href="https://github.com/teramoby/speedle-plus/issues">
-        <img src="https://img.shields.io/github/issues/teramoby/speedle-plus.svg">
+    <a href="https://github.com/teramoby/speedle-engine/issues">
+        <img src="https://img.shields.io/github/issues/teramoby/speedle-engine.svg">
     </a>
-    <a href="https://github.com/teramoby/speedle-plus/actions/workflows/ci.yml">
-        <img src="https://github.com/teramoby/speedle-plus/actions/workflows/ci.yml/badge.svg">
+    <a href="https://github.com/teramoby/speedle-engine/actions/workflows/ci.yml">
+        <img src="https://github.com/teramoby/speedle-engine/actions/workflows/ci.yml/badge.svg">
     </a>
 </p>
 
@@ -33,7 +33,13 @@ This project is based on the original Speedle open source project, which is host
 
 ## Who are we
 
-We are the founding members of Speedle project. Now we are not Oracle employees and consequently not contributors of Speedle project on GitHub anymore. But we still stay with Speedle project. We create a new repo under https://github.com/teramoby/speedle-plus and maintain the new project here now.
+We are the founding members of the Speedle project. After leaving Oracle, we continued to maintain Speedle independently.
+
+## Repository rename and Go module path
+
+We renamed the GitHub repository from `teramoby/speedle-plus` to [teramoby/speedle-engine](https://github.com/teramoby/speedle-engine). GitHub redirects the old URL, so existing Git remotes still work.
+
+**The Go module path remains `github.com/teramoby/speedle-plus`.** Keep using it in `go.mod`, imports, `go get` and `go install`. We'll consider a module path change only for a future major release.
 
 ## Documentation
 
@@ -178,8 +184,8 @@ Replicas, resources, probes and store flags are in `deployment/helm/speedle/valu
 ### Steps
 
 ```
-git clone https://github.com/teramoby/speedle-plus.git
-cd speedle-plus
+git clone https://github.com/teramoby/speedle-engine.git
+cd speedle-engine
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads
 ls bin
 ```
@@ -204,4 +210,4 @@ go test $(go list ./pkg/... ./cmd/... ./api/... | grep -v -e adsgrpc -e pmsgrpc 
 ## Get Involved
 
 -   Learn how to [contribute](CONTRIBUTING.md)
--   See [issues](https://github.com/teramoby/speedle-plus/issues) for issues you can help with
+-   See [issues](https://github.com/teramoby/speedle-engine/issues) for issues you can help with

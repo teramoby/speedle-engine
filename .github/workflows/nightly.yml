@@ -31,15 +31,15 @@ jobs:
   run:
     name: run
     # Only this dispatch context routes to the protected self-hosted pool.
-    if: github.repository == 'teramoby/speedle-plus' && github.event_name == 'workflow_dispatch'
-    uses: teramoby/speedle-plus/.github/workflows/mongodb-nightly-validation.yml@master
+    if: github.repository == 'teramoby/speedle-engine' && github.event_name == 'workflow_dispatch'
+    uses: teramoby/speedle-engine/.github/workflows/mongodb-nightly-validation.yml@master
 
   # Ark analysis, an email to the operators, and one tracking issue per failing
   # test. Hosted, so the test runner never holds the Ark, email or issue tokens.
   report:
     name: report
     needs: run
-    if: always() && github.repository == 'teramoby/speedle-plus' && !(github.event_name == 'workflow_dispatch' && (inputs.mysql_only || inputs.stores_only))
+    if: always() && github.repository == 'teramoby/speedle-engine' && !(github.event_name == 'workflow_dispatch' && (inputs.mysql_only || inputs.stores_only))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
