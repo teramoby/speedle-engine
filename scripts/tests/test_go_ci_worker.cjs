@@ -614,7 +614,7 @@ test('merge gate runs real wasm regressions and rejects HTTP/TLS dependencies', 
 const repoRoot = path.resolve(__dirname, '../..');
 const latestToolchain = 'go1.27.5';
 const recorded = ['STORE_TYPE', 'SPEEDLE_CLI_COVERPROFILE', 'GOTOOLCHAIN', 'RESULTS_DIR', ...cleanKeys, 'PMS_ENDPOINT', 'ADS_ENDPOINT', 'GOPATH'];
-function runSuite(mode, {listExit = 0, failMatching = '', mysqlOnly = false, docker = 'reachable', runner = {}, userns = '0'} = {}) {
+function runSuite(mode, {listExit = 0, failMatching = '', mysqlOnly = false, docker = 'reachable', runner = {}} = {}) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'speedle-worker-go-'));
   try {
     const calls = path.join(directory, 'calls.jsonl');
@@ -625,11 +625,10 @@ if(${JSON.stringify(tool)}==='go'&&a[0]==='env'){console.log(a[1]==='CC'?'true':
 if(${JSON.stringify(tool)}==='docker')process.exit(process.env.FIXTURE_DOCKER==='reachable'?0:1)
 if(${JSON.stringify(tool)}==='id'){console.log(a[0]==='-un'?'runner':process.env.FIXTURE_DOCKER==='group'?'runner docker':'runner');process.exit(0)}
 if(${JSON.stringify(tool)}==='go'&&a[0]==='list'){console.log('example.invalid/pkg/a\\nexample.invalid/pkg/store/mongodb\\nexample.invalid/samples/x\\nexample.invalid/pkg/svcs/adsgrpc/pb');process.exit(Number(process.env.FIXTURE_LIST_EXIT))}
-if(${JSON.stringify(tool)}==='sysctl'){if(a[0]==='-n'&&a[1]==='kernel.apparmor_restrict_unprivileged_userns'){if(process.env.FIXTURE_USERNS==='missing')process.exit(1);console.log(process.env.FIXTURE_USERNS);process.exit(0)}process.exit(1)}
 fs.appendFileSync(process.env.FIXTURE_CALLS,JSON.stringify({tool:${JSON.stringify(tool)},args:a,env:Object.fromEntries(${JSON.stringify(recorded)}.map(k=>[k,process.env[k]]))})+'\\n');
 if(${JSON.stringify(tool)}==='python3'&&a.includes('-c')&&a.join(' ').includes('print("mysql_only=%d"')){const inputs=JSON.parse(process.env.FIXTURE_TRIAL_INPUTS||'{}');const t=v=>v===true||v==='true';console.log('mysql_only='+(t(inputs.mysql_only)?1:0));console.log('stores_only='+(t(inputs.stores_only)?1:0));process.exit(0)}
 const fail=process.env.FIXTURE_FAIL;process.exit(fail&&a.join(' ').includes(fail)?7:0);\n`;
-    for (const tool of ['go', 'python3', 'node', 'flock', 'docker', 'id', 'sg', 'bash', 'sysctl', 'sudo']) {
+    for (const tool of ['go', 'python3', 'node', 'flock', 'docker', 'id', 'sg', 'bash']) {
       fs.writeFileSync(path.join(directory, tool), stub(tool)); fs.chmodSync(path.join(directory, tool), 0o755);
     }
     const inherited = Object.fromEntries(cleanKeys.map(key => [key, 'fixture-inherited-value']));
@@ -643,7 +642,7 @@ const fail=process.env.FIXTURE_FAIL;process.exit(fail&&a.join(' ').includes(fail
       ...runner, GITHUB_EVENT_NAME: mysqlOnly ? 'workflow_dispatch' : 'push', GITHUB_EVENT_PATH: event,
       PATH: `${directory}${path.delimiter}${process.env.PATH}`, FIXTURE_CALLS: calls,
       FIXTURE_TRIAL_INPUTS: JSON.stringify({mysql_only: mysqlOnly}),
-      FIXTURE_GOPATH: directory, FIXTURE_LIST_EXIT: String(listExit), FIXTURE_FAIL: failMatching, FIXTURE_DOCKER: docker, FIXTURE_USERNS: userns, FIXTURE_REAL_BASH: realBash,
+      FIXTURE_GOPATH: directory, FIXTURE_LIST_EXIT: String(listExit), FIXTURE_FAIL: failMatching, FIXTURE_DOCKER: docker, FIXTURE_REAL_BASH: realBash,
     }});
     const records = fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8').trim().split('\n').map(line => JSON.parse(line)).filter(r => !(r.tool === 'python3' && r.args[0] === '-I' && r.args[1] === '-')) : [];
     const checks = fs.existsSync(path.join(work, 'results', 'checks.txt')) ? fs.readFileSync(path.join(work, 'results', 'checks.txt'), 'utf8') : '';
@@ -692,28 +691,6 @@ test('gate runs every package once, only store-dependent packages again with etc
     for (const key of cleanKeys) assert.equal(record.env[key], '', key);
     assert.equal(record.env.PMS_ENDPOINT, 'http://127.0.0.1:6733'); assert.equal(record.env.ADS_ENDPOINT, 'http://127.0.0.1:6734');
   }
-});
-test('gate toggles apparmor_restrict_unprivileged_userns only on hosted Linux and restores on failure', () => {
-  const hosted = {GITHUB_ACTIONS: 'true', RUNNER_ENVIRONMENT: 'github-hosted', RUNNER_OS: 'Linux'};
-  const sudoCalls = r => r.records.filter(c => c.tool === 'sudo').map(c => c.args);
-  const ok = runSuite('test', {runner: hosted, userns: '1'});
-  assert.equal(ok.result.status, 0, ok.result.stderr);
-  assert.deepEqual(sudoCalls(ok), [
-    ['-n', 'sysctl', '-w', 'kernel.apparmor_restrict_unprivileged_userns=0'],
-    ['-n', 'sysctl', '-w', 'kernel.apparmor_restrict_unprivileged_userns=1'],
-  ]);
-  const disabled = runSuite('test', {runner: hosted, userns: '0'});
-  assert.equal(disabled.result.status, 0, disabled.result.stderr);
-  assert.deepEqual(sudoCalls(disabled), []);
-  const selfHosted = runSuite('test', {runner: {...hosted, RUNNER_ENVIRONMENT: 'self-hosted'}, userns: '1'});
-  assert.equal(selfHosted.result.status, 0, selfHosted.result.stderr);
-  assert.deepEqual(sudoCalls(selfHosted), []);
-  const fail = runSuite('test', {runner: hosted, userns: '1', failMatching: 'check_docs.py'});
-  assert.equal(fail.result.status, 7);
-  assert.deepEqual(sudoCalls(fail), [
-    ['-n', 'sysctl', '-w', 'kernel.apparmor_restrict_unprivileged_userns=0'],
-    ['-n', 'sysctl', '-w', 'kernel.apparmor_restrict_unprivileged_userns=1'],
-  ]);
 });
 test('a failed condition test, matrix, coverage audit or reporter regression blocks the gate', () => {
   for (const failure of ['-coverpkg=./pkg/eval/condition', '^TestConditionConformanceMatrix$',

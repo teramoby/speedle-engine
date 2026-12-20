@@ -180,15 +180,6 @@ case "${mode}" in
     # whose go.mod declares Go 1.27.4, so it needs the latest toolchain until a
     # release that declares the new minimum exists (#484).
     toolchain=$(go env GOVERSION)
-    # GitHub-hosted Ubuntu 24.04 runners restrict unprivileged user namespaces,
-    # which blocks unshare isolation in the documentation checkers; relax it
-    # only for this step and restore on exit.
-    if [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted && "${RUNNER_OS:-}" == Linux ]]; then
-      if userns_restrict=$(sysctl -n kernel.apparmor_restrict_unprivileged_userns 2>/dev/null) && [[ "${userns_restrict}" == 1 ]]; then
-        trap 'sudo -n sysctl -w kernel.apparmor_restrict_unprivileged_userns=1 || exit' EXIT
-        sudo -n sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      fi
-    fi
     python3 -I website/tests/check_quick_start.py --toolchain "${toolchain}"
     python3 -I website/tests/check_embedded.py --toolchain "${latest_toolchain}" --candidate
     go test -count=1 ./website/tests/docscheck
