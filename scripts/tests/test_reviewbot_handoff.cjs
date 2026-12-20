@@ -119,7 +119,7 @@ async function runPublisher(script, {body, raw, link, env = {}} = {}) {
       request: async () => ({data: {}}),
     };
     const context = {
-      repo: {owner: 'teramoby', repo: 'speedle-plus'}, issue: {number: 70},
+      repo: {owner: 'teramoby', repo: 'speedle-engine'}, issue: {number: 70},
       serverUrl: 'https://github.com', runId: 999,
     };
     const core = {setFailed: (message) => failures.push(message), notice() {}, warning() {}};
@@ -140,7 +140,7 @@ async function runPublisher(script, {body, raw, link, env = {}} = {}) {
       COMMENT_ID: '123',
       REPLY_TO_COMMENT_ID: '100',
       SOURCE_KIND: 'issue_comment',
-      SOURCE_URL: 'https://github.com/teramoby/speedle-plus/pull/70#issuecomment-123',
+      SOURCE_URL: 'https://github.com/teramoby/speedle-engine/pull/70#issuecomment-123',
       DOWNLOAD_OUTCOME: 'success',
       ...env,
     }};

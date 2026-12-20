@@ -10,7 +10,7 @@ unsupported response; the supported backends retain their Discover tests.
 GitHub-hosted Ubuntu at 20:17 and 22:17. An independent timer can dispatch
 the same scheduler at 21:17 even if GitHub delays all scheduled events.
 To wake it manually, run
-`gh workflow run nightly-schedule.yml --repo teramoby/speedle-plus --ref master`.
+`gh workflow run nightly-schedule.yml --repo teramoby/speedle-engine --ref master`.
 
 All checks share one concurrency group. The first check from 20:00 through
 23:29 (Asia/Shanghai) dispatches the full `nightly.yml` suite on `master`.
@@ -34,7 +34,7 @@ take effect after merge.
 To try the MySQL suite on a branch before merge:
 
 ```sh
-gh workflow run nightly.yml --repo teramoby/speedle-plus \
+gh workflow run nightly.yml --repo teramoby/speedle-engine \
   --ref codex/mysql-policy-store -f mysql_only=true
 ```
 

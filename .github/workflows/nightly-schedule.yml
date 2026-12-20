@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   dispatch:
-    if: github.repository == 'teramoby/speedle-plus' && github.ref == 'refs/heads/master'
+    if: github.repository == 'teramoby/speedle-engine' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -36,7 +36,7 @@ jobs:
 
           # 20:00 Beijing is 12:00 UTC on the same date. Count all outcomes,
           # including queued and failed runs, but exclude human trial runs.
-          workflow="repos/teramoby/speedle-plus/actions/workflows/nightly.yml"
+          workflow="repos/teramoby/speedle-engine/actions/workflows/nightly.yml"
           check_runs() {
             count=$(gh api -X GET "$workflow/runs" -f branch=master -f event=workflow_dispatch \
               -f 'actor=github-actions[bot]' -f "created=>=${now% *}T12:00:00Z" --jq '.total_count')

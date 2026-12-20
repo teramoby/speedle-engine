@@ -39,7 +39,7 @@ function shellFor(stepName) {
 }
 const capturedHeadScript=shellFor('Verify captured pull request head');
 const HEAD = '1'.repeat(40), BASE = '2'.repeat(40), OTHER = '3'.repeat(40);
-const owner = 'teramoby', repo = 'speedle-plus', number = 70;
+const owner = 'teramoby', repo = 'speedle-engine', number = 70;
 const names = ['lint / execute', 'test (file) / execute', 'test (etcd) / execute', 'build / execute'];
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const resolveScript = scriptFor('Resolve pull request from GitHub');
@@ -85,7 +85,7 @@ test('live GitHub identities determine routing and eligibility for dependency ch
   assert.equal((await resolveReview({}, {user:bot})).dependabot, 'true');
   assert.equal((await resolveReview({}, {user:{type:'Bot', login:'other[bot]'}})).dependabot,'false');
   assert.equal((await resolveReview({}, {user:null})).local_author,'false');
-  const fork = {id: 88, full_name: 'fork/speedle-plus', owner:{login:'fork'}};
+  const fork = {id: 88, full_name: 'fork/speedle-engine', owner:{login:'fork'}};
   for (const candidates of [[], trigger.pull_requests.concat(trigger.pull_requests)]) {
     assert.deepEqual(await resolveReview({head_repository:fork,pull_requests:[]}, {}, candidates), {});
   }
@@ -245,7 +245,7 @@ test('explicit workflow cancellation blocks merge even after successful publicat
 for(const reviewResult of ['failure','cancelled','skipped'])test(`cached verdict cannot bypass ${reviewResult} review job`,()=>assert.equal(mergeJobEligible({reviewResult,publishResult:'skipped'}),false));
 for(const publishResult of ['failure','cancelled'])test(`${publishResult} publication cannot authorize merge job`,()=>assert.equal(mergeJobEligible({publishResult}),false));
 test('skipped publication without cached safe verdict cannot authorize merge job',()=>assert.equal(mergeJobEligible({publishResult:'skipped',safe:'false'}),false));
-for(const [name,eventPull] of [['human author',{user:{login:'maintainer'}}],['fork head',{head:{sha:HEAD,repo:{full_name:'other/speedle-plus'}}}]])test(`live identity gate rejects ${name}`,async()=>{
+for(const [name,eventPull] of [['human author',{user:{login:'maintainer'}}],['fork head',{head:{sha:HEAD,repo:{full_name:'other/speedle-engine'}}}]])test(`live identity gate rejects ${name}`,async()=>{
   const result=await executeMerge({pulls:[pull(eventPull)]});failed(result,/Only same-repository Dependabot/);assert.deepEqual(result.calls.map(x=>x[0]),['pull']);
 });
 for(const [name,changed] of [['closed',{state:'closed'}],['draft',{draft:true}],['changed head',{head:{sha:OTHER}}],['changed base',{base:{sha:OTHER}}]])test(`live pull gate rejects ${name}`,async()=>{
@@ -258,7 +258,7 @@ for(const conclusion of ['failure','cancelled','skipped','timed_out','neutral','
 for(const [name,list] of [['missing job',jobs().slice(1)],['wrong head job',jobs().map(j=>({...j,head_sha:OTHER}))],['pending job',jobs().map(j=>({...j,status:'in_progress',conclusion:null}))]])test(`${name} waits then times out without merge`,async()=>{
   const result=await executeMerge({jobs:[list],waitAdvance:900000});failed(result,/Timed out/);assert.equal(result.calls.filter(([type])=>type==='wait').length,1);
 });
-for(const [name,overrides] of [['wrong workflow',{path:'.github/workflows/other.yml'}],['wrong event',{event:'push'}],['wrong PR',{pull_requests:[{number:71,head:{sha:HEAD},base:{sha:BASE}}]}],['wrong head repository',{head_repository:{full_name:'other/speedle-plus'}}],['missing head repository',{head_repository:null}],['wrong head',{head_sha:OTHER}],['old base CI',{pull_requests:[{number,head:{sha:HEAD},base:{sha:OTHER}}]}],['wrong PR metadata head',{pull_requests:[{number,head:{sha:OTHER},base:{sha:BASE}}]}]])test(`${name} run cannot satisfy trusted CI`,async()=>{
+for(const [name,overrides] of [['wrong workflow',{path:'.github/workflows/other.yml'}],['wrong event',{event:'push'}],['wrong PR',{pull_requests:[{number:71,head:{sha:HEAD},base:{sha:BASE}}]}],['wrong head repository',{head_repository:{full_name:'other/speedle-engine'}}],['missing head repository',{head_repository:null}],['wrong head',{head_sha:OTHER}],['old base CI',{pull_requests:[{number,head:{sha:HEAD},base:{sha:OTHER}}]}],['wrong PR metadata head',{pull_requests:[{number,head:{sha:OTHER},base:{sha:BASE}}]}]])test(`${name} run cannot satisfy trusted CI`,async()=>{
   const result=await executeMerge({runs:[[run(overrides)]],waitAdvance:900000});failed(result,/Timed out/);assert.equal(result.calls.some(([type])=>type==='jobs'),false);
 });
 test('newest failed run supersedes older successful run even when listed out of order',async()=>failed(await executeMerge({runs:[[run({id:101}),run({id:102,conclusion:'failure'})]]}),/CI did not pass/));

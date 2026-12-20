@@ -43,7 +43,7 @@ function condition(name) {
 }
 const fullExpression = job('changes').match(/full: \$\{\{ (.*) \}\}/)[1];
 const concurrency = ci.match(/  group: (.*)\n/)[1];
-const repository = 'teramoby/speedle-plus';
+const repository = 'teramoby/speedle-engine';
 function context(event = 'pull_request', labels = [], action = 'synchronize', label = '') {
   const github = {repository, event_name: event, sha: 'sha', ref: 'refs/heads/master', run_id: 123,
     event: {action, label: {name: label}, sender: {type: 'User'}, pull_request: {number: 407,
@@ -563,7 +563,7 @@ test('quick runner compiles service-backed packages and tests file-store package
 });
 
 test('quick uses the protected worker and keeps its sole mode input', () => {
-  assert.match(job('quick'), /uses: teramoby\/speedle-plus\/\.github\/workflows\/go-ci-worker\.yml@master/);
+  assert.match(job('quick'), /uses: teramoby\/speedle-engine\/\.github\/workflows\/go-ci-worker\.yml@master/);
   assert.match(job('quick'), /mode: quick/);
   assert.doesNotMatch(job('quick'), /runs-on:|steps:/);
   assert.doesNotMatch(job('test'), /outputs\.(?:go|website|docs)/);

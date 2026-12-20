@@ -37,7 +37,7 @@ permissions:
 # run uses no test ports, so it never waits behind a nightly.
 concurrency:
   # Reusing the caller's group here would deadlock the two workflows.
-  group: ${{ startsWith(github.workflow_ref, 'teramoby/speedle-plus/.github/workflows/nightly.yml@') && format('nightly-worker-{0}', github.run_id) || github.event.inputs.inventory_only == 'true' && format('runner-inventory-{0}', github.run_id) || 'nightly-tests' }}
+  group: ${{ startsWith(github.workflow_ref, 'teramoby/speedle-engine/.github/workflows/nightly.yml@') && format('nightly-worker-{0}', github.run_id) || github.event.inputs.inventory_only == 'true' && format('runner-inventory-{0}', github.run_id) || 'nightly-tests' }}
   cancel-in-progress: false
 
 jobs:
@@ -46,8 +46,8 @@ jobs:
   nightly:
     name: execute
     if: >-
-      github.repository == 'teramoby/speedle-plus' && github.event_name == 'workflow_dispatch' &&
-      startsWith(github.workflow_ref, 'teramoby/speedle-plus/.github/workflows/nightly.yml@')
+      github.repository == 'teramoby/speedle-engine' && github.event_name == 'workflow_dispatch' &&
+      startsWith(github.workflow_ref, 'teramoby/speedle-engine/.github/workflows/nightly.yml@')
     runs-on: ["self-hosted", "Linux", "X64", "charming-speedle-2"]
     timeout-minutes: 150
     env:
@@ -135,7 +135,7 @@ jobs:
   mongodb:
     name: MongoDB
     # Shared CI registrations are inventory-only and never enter this job.
-    if: ${{ github.repository == 'teramoby/speedle-plus' && github.event_name == 'workflow_dispatch' && startsWith(github.workflow_ref, 'teramoby/speedle-plus/.github/workflows/mongodb-nightly-validation.yml@') && !contains(fromJSON('["charming-ci-1","charming-speedle-2","charming-ci-3"]'), github.event.inputs.runner) }}
+    if: ${{ github.repository == 'teramoby/speedle-engine' && github.event_name == 'workflow_dispatch' && startsWith(github.workflow_ref, 'teramoby/speedle-engine/.github/workflows/mongodb-nightly-validation.yml@') && !contains(fromJSON('["charming-ci-1","charming-speedle-2","charming-ci-3"]'), github.event.inputs.runner) }}
     runs-on: ${{ (github.event.inputs.nightly_trial == 'true' || (github.event.inputs.ci_trial != '' && github.event.inputs.ci_trial != 'none')) && 'fiona-speedle' || github.event.inputs.runner || 'speedle-runner' }}
     timeout-minutes: ${{ (github.event.inputs.nightly_trial == 'true' || github.event.inputs.ci_trial == 'weekly') && 150 || 60 }}
     steps:
@@ -328,7 +328,7 @@ jobs:
   shared-inventory:
     name: Shared runner inventory
     if: >-
-      ${{ github.repository == 'teramoby/speedle-plus' && github.event_name == 'workflow_dispatch' && startsWith(github.workflow_ref, 'teramoby/speedle-plus/.github/workflows/mongodb-nightly-validation.yml@') &&
+      ${{ github.repository == 'teramoby/speedle-engine' && github.event_name == 'workflow_dispatch' && startsWith(github.workflow_ref, 'teramoby/speedle-engine/.github/workflows/mongodb-nightly-validation.yml@') &&
           contains(fromJSON('["charming-ci-1","charming-speedle-2","charming-ci-3"]'), github.event.inputs.runner) }}
     permissions: {}
     runs-on: >-
