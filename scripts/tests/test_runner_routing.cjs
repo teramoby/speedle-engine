@@ -284,30 +284,41 @@ test('only the hosted scheduler dispatches the nightly suite automatically, once
 
   // Run the real decision script with a fixed clock and no network access.
   const check = script(dispatch, 'Dispatch once per Beijing evening');
-  function tick(time, count = '0', after = '1') {
-    const result = spawnSync('bash', ['-c', `
-      sleep() {
-        if [[ "$AFTER" == delayed && "$1" == 4 ]]; then COUNT=1; fi
-      }
-      date() {
-        [[ "$TZ" == Asia/Shanghai && "$1" == '+%F %H%M' ]] || return 1
-        echo "2026-12-14 $CLOCK"
-      }
-      gh() {
-        echo "$*" >&2
-        if [[ "$3" == GET ]]; then
-          [[ "$COUNT" != error ]] || return 1
-          echo "$COUNT"
-        elif [[ "$3" == POST ]]; then
-          [[ "$AFTER" != rejected ]] || return 1
-          if [[ "$AFTER" == delayed ]]; then COUNT=0; else COUNT="$AFTER"; fi
-        else
-          return 1
-        fi
-      }
-      ${check}
-    `], {encoding: 'utf8', env: {CLOCK: time, COUNT: count, AFTER: after}});
-    return {status: result.status, calls: result.stderr.trim()};
+  assert.doesNotMatch(check, /teramoby\/speedle-engine/);
+  function tick(time, count = '0', after = '1', repo = canonical) {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'nightly-schedule-'));
+    const callsFile = path.join(directory, 'calls');
+    fs.writeFileSync(callsFile, '');
+    const env = {CLOCK: time, COUNT: count, AFTER: after, CALLS: callsFile};
+    if (repo !== null) env.GITHUB_REPOSITORY = repo;
+    try {
+      const result = spawnSync('bash', ['-c', `
+        sleep() {
+          if [[ "$AFTER" == delayed && "$1" == 4 ]]; then COUNT=1; fi
+        }
+        date() {
+          [[ "$TZ" == Asia/Shanghai && "$1" == '+%F %H%M' ]] || return 1
+          echo "2026-12-14 $CLOCK"
+        }
+        gh() {
+          echo "$*" >> "$CALLS"
+          if [[ "$3" == GET ]]; then
+            [[ "$COUNT" != error ]] || return 1
+            echo "$COUNT"
+          elif [[ "$3" == POST ]]; then
+            [[ "$AFTER" != rejected ]] || return 1
+            if [[ "$AFTER" == delayed ]]; then COUNT=0; else COUNT="$AFTER"; fi
+          else
+            return 1
+          fi
+        }
+        ${check}
+      `], {encoding: 'utf8', env});
+      assert.ok(!result.error, `scheduler script could not run: ${result.error}`);
+      return {status: result.status, calls: fs.readFileSync(callsFile, 'utf8').trim()};
+    } finally {
+      fs.rmSync(directory, {recursive: true, force: true});
+    }
   }
   const target = 'repos/teramoby/speedle-engine/actions/workflows/nightly.yml';
   const lookup = `api -X GET ${target}/runs -f branch=master -f event=workflow_dispatch`
@@ -327,6 +338,9 @@ test('only the hosted scheduler dispatches the nightly suite automatically, once
   for (const count of ['error', '', 'null']) {
     assert.deepEqual(tick('2217', count), {status: 1, calls: lookup});
     assert.deepEqual(tick('2117', '0', count), {status: 1, calls: [lookup, send, lookup].join('\n')});
+  }
+  for (const repo of [null, '']) {
+    assert.deepEqual(tick('2117', '0', '1', repo), {status: 1, calls: ''});
   }
 });
 test('scheduled suites run through the worker and report from a hosted job', () => {
