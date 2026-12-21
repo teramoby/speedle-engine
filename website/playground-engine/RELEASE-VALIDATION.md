@@ -1,6 +1,6 @@
 # Playground release validation — 2026-10-26
 
-Tracking: https://github.com/teramoby/speedle-plus/issues/77
+Tracking: https://github.com/teramoby/speedle-engine/issues/77
 
 This release uses unmodified Speedle+ core commit
 `7f61995d3344e94ed614494e013dacdcfa491b26` and the reviewed compact-header

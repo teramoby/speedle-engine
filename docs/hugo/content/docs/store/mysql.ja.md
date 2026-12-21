@@ -19,13 +19,13 @@ Git、Bash、curl、Docker、およびサポートされている Go ツール�
 
 <!-- mysql-step: build -->
 ```bash
-git clone --depth 1 https://github.com/teramoby/speedle-plus.git
-cd speedle-plus
+git clone --depth 1 https://github.com/teramoby/speedle-engine.git
+cd speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads
 ```
 
-残りのコマンドはこの `speedle-plus` ディレクトリから実行します。ポート 3306、6733、6734 を解放しておくか、以下のすべてのコマンドおよび構成で対応するアドレスを変更してください。
+残りのコマンドはこの `speedle-engine` ディレクトリから実行します。ポート 3306、6733、6734 を解放しておくか、以下のすべてのコマンドおよび構成で対応するアドレスを変更してください。
 
 ## 2. MySQL 8.4 の起動
 
@@ -192,7 +192,7 @@ curl -fsS -X POST http://127.0.0.1:6733/policy-mgmt/v1/service/mysql-demo/policy
 
 ## ランタイム DDL 権限なしでのスキーマ事前作成
 
-自動テーブル作成の代替手段として、いずれかのサービスを開始する前に、プロビジョニングアカウントを使用してリポジトリの [schema.sql](https://github.com/teramoby/speedle-plus/blob/master/pkg/store/mysql/schema.sql) を実行します:
+自動テーブル作成の代替手段として、いずれかのサービスを開始する前に、プロビジョニングアカウントを使用してリポジトリの [schema.sql](https://github.com/teramoby/speedle-engine/blob/master/pkg/store/mysql/schema.sql) を実行します:
 
 <!-- mysql-step: schema -->
 ```bash

@@ -58,7 +58,7 @@
         <a href="/es/#about">Acerca de</a><a href="/es/#features">Características</a>
         <a href="/es/quick-start/">Comenzar</a><a href="/es/docs/">Documentación</a><a href="/es/playground/">Playground</a>
         <div class="languages"><button class="languages-button" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="languages-panel">Español<svg class="languages-chevron" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="languages-heading" aria-hidden="true">Idiomas</span><div class="languages-panel" id="languages-panel" role="group" aria-label="Idiomas"><a class="language-row" href="/docs/store/" lang="en" hreflang="en" >English</a><a class="language-row" href="/ja/docs/store/" lang="ja" hreflang="ja">日本語</a><a class="language-row" href="/ko/docs/store/" lang="ko" hreflang="ko">한국어</a><a class="language-row" href="/es/docs/store/" lang="es" hreflang="es" aria-current="page">Español</a><a class="language-row" href="/zh/docs/store/" lang="zh-CN" hreflang="zh-CN">中文</a></div></div>
-        <a class="nav-github" href="https://github.com/teramoby/speedle-plus">GitHub</a>
+        <a class="nav-github" href="https://github.com/teramoby/speedle-engine">GitHub</a>
       </nav>
     </div>
   </header>
@@ -201,7 +201,7 @@
 
 <p>Los binarios independientes registran implementaciones de archivo, etcd, MongoDB y MySQL bajo <code>pkg/store</code>. Su disponibilidad no implica garantías operativas idénticas; revise la autenticación del backend, persistencia, transacciones y el comportamiento de observación (watch) para su despliegue. La configuración a continuación ilustra los nombres de propiedades; la ejecución de despliegues de etcd/MongoDB queda fuera de este ejemplo local.</p>
 
-<p>Un backend completo implementa <a href="https://github.com/teramoby/speedle-plus/blob/master/api/pms/interface.go">pms.PolicyStoreManager</a>: gestión de servicios, políticas de autorización, políticas de roles y funciones, lecturas de instantáneas y watch/stop. ADS acepta la interfaz más reducida de lectura/observación <code>PolicyStoreManagerADS</code>. Compruebe las interfaces reales al implementar un backend, en lugar de copiar una lista histórica parcial de métodos.</p>
+<p>Un backend completo implementa <a href="https://github.com/teramoby/speedle-engine/blob/master/api/pms/interface.go">pms.PolicyStoreManager</a>: gestión de servicios, políticas de autorización, políticas de roles y funciones, lecturas de instantáneas y watch/stop. ADS acepta la interfaz más reducida de lectura/observación <code>PolicyStoreManagerADS</code>. Compruebe las interfaces reales al implementar un backend, en lugar de copiar una lista histórica parcial de métodos.</p>
 
 <p>Para guías de despliegue paso a paso, consulte <a href="/es/docs/store/mysql/">Configuración de MySQL</a>, <a href="/es/docs/store/etcd/">Configuración de etcd</a> y <a href="/es/docs/store/mongodb/">Configuración de MongoDB</a>.</p>
 
@@ -274,7 +274,7 @@
 
 <p>Una base de datos corresponde a un almacén de políticas, utilizando cinco tablas InnoDB fijas: <code>speedle_services</code>, <code>speedle_policies</code>, <code>speedle_role_policies</code>, <code>speedle_functions</code> y <code>speedle_store_meta</code>. Las matrices complejas y los metadatos utilizan columnas JSON. Las tablas de políticas hacen referencia al servicio con eliminación en cascada. Los nombres de servicios/funciones y los IDs de políticas utilizan comparaciones que distinguen mayúsculas y minúsculas sin relleno (non-padding) y admiten hasta 255 caracteres Unicode; los nombres de políticas no necesitan ser únicos.</p>
 
-<p>De forma predeterminada, el inicio crea las tablas ausentes utilizando <a href="https://github.com/teramoby/speedle-plus/blob/master/pkg/store/mysql/schema.sql">schema.sql</a>. No crea una base de datos ni altera un esquema existente. Para un despliegue preconstruido, ejecute ese mismo SQL en la base de datos seleccionada utilizando una cuenta de aprovisionamiento y luego establezca <code>MySQLInitSchema</code> en <code>false</code>. El inicio verifica la versión del esquema, las columnas requeridas y los motores InnoDB. Una versión de esquema no compatible impedirá el inicio; las actualizaciones futuras requieren una migración explícita. La versión actual del esquema es la 2; la <a href="/es/docs/store/mysql/">guía de configuración de MySQL</a> incluye la migración única para una base de datos de versión 1.</p>
+<p>De forma predeterminada, el inicio crea las tablas ausentes utilizando <a href="https://github.com/teramoby/speedle-engine/blob/master/pkg/store/mysql/schema.sql">schema.sql</a>. No crea una base de datos ni altera un esquema existente. Para un despliegue preconstruido, ejecute ese mismo SQL en la base de datos seleccionada utilizando una cuenta de aprovisionamiento y luego establezca <code>MySQLInitSchema</code> en <code>false</code>. El inicio verifica la versión del esquema, las columnas requeridas y los motores InnoDB. Una versión de esquema no compatible impedirá el inicio; las actualizaciones futuras requieren una migración explícita. La versión actual del esquema es la 2; la <a href="/es/docs/store/mysql/">guía de configuración de MySQL</a> incluye la migración única para una base de datos de versión 1.</p>
 
 <p>El aprovisionamiento requiere privilegios de creación e inicialización de tablas. Con un esquema preconstruido, la cuenta de PMS necesita <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code> y <code>DELETE</code> en la base de datos de políticas; ADS puede utilizar una cuenta independiente que solo tenga <code>SELECT</code> y con la creación automática de esquema deshabilitada. Utilice las opciones TLS del DSN del controlador para bases de datos remotas. No coloque contraseñas de producción en configuraciones confirmadas o en el historial de la línea de comandos.</p>
 
@@ -288,7 +288,7 @@
 
 <h2 id="implementar-y-registrar-un-constructor">Implementar y registrar un constructor</h2>
 
-<p>Un <a href="https://github.com/teramoby/speedle-plus/blob/master/pkg/store/store.go">store.StoreBuilder</a> proporciona <code>NewStore(map[string]interface{}) (pms.PolicyStoreManager, error)</code> y <code>GetStoreParams() map[string]string</code>. Este último asigna nombres de indicadores a nombres de propiedades de configuración. Registre un tipo de almacenamiento único en <code>init()</code> o antes de llamar a <code>store.NewStore</code>; el registro duplicado produce un error.</p>
+<p>Un <a href="https://github.com/teramoby/speedle-engine/blob/master/pkg/store/store.go">store.StoreBuilder</a> proporciona <code>NewStore(map[string]interface{}) (pms.PolicyStoreManager, error)</code> y <code>GetStoreParams() map[string]string</code>. Este último asigna nombres de indicadores a nombres de propiedades de configuración. Registre un tipo de almacenamiento único en <code>init()</code> o antes de llamar a <code>store.NewStore</code>; el registro duplicado produce un error.</p>
 
 <p>Este ejemplo completo delega en el backend de archivos existente para demostrar el contrato de fábrica. No pretende implementar una nueva base de datos:</p>
 
@@ -372,7 +372,7 @@
         <nav class="social" aria-label="Enlaces comunitarios">
           <a href="mailto:contact@speedle.io" aria-label="Email contact@speedle.io" title="contact@speedle.io"><img src="/img/speedle/28.%20Mail.svg" width="40" height="40" alt=""></a>
           <a href="https://groups.google.com/forum/#!forum/speedle-users" aria-label="Google Groups" title="Google Groups — speedle-users"><img src="/img/speedle/Google-Groups.svg" width="24" height="24" alt=""></a>
-          <a href="https://github.com/teramoby/speedle-plus" aria-label="GitHub"><img src="/img/speedle/18.%20Github.svg" width="40" height="40" alt=""></a>
+          <a href="https://github.com/teramoby/speedle-engine" aria-label="GitHub"><img src="/img/speedle/18.%20Github.svg" width="40" height="40" alt=""></a>
           <a href="https://discord.gg/uaY2xVsbbT" aria-label="Discord"><img src="/img/speedle/Discord.svg" width="64" height="48" alt=""></a>
           <a href="https://x.com/teramoby" aria-label="X"><img src="/img/speedle/X.svg" alt=""></a>
         </nav>

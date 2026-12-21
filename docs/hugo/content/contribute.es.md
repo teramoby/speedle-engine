@@ -15,7 +15,7 @@ lastmod = 2026-11-06T12:19:39+08:00
 
 ## Promoción
 
-Marque con una estrella [el proyecto en GitHub](https://github.com/teramoby/speedle-plus), recomiéndelo a sus colegas o amigos. También puede compartir sus historias de éxito con nosotros.
+Marque con una estrella [el proyecto en GitHub](https://github.com/teramoby/speedle-engine), recomiéndelo a sus colegas o amigos. También puede compartir sus historias de éxito con nosotros.
 
 <a id="discusion-y-comunidad"></a>
 ## Discusión y comunidad
@@ -27,7 +27,7 @@ Marque con una estrella [el proyecto en GitHub](https://github.com/teramoby/spee
 <a id="issues"></a>
 ## Problemas
 
-Presente un [GitHub issue](https://github.com/teramoby/speedle-plus/issues) para cualquier error o mejora.
+Presente un [GitHub issue](https://github.com/teramoby/speedle-engine/issues) para cualquier error o mejora.
 
 Por favor incluya:
 
@@ -43,7 +43,7 @@ Las contribuciones a Speedle se realizan bajo la Universal Permissive License 1.
 
 Siga el proceso a continuación para contribuir:
 
-1. Firme cada commit con `git commit -s` (consulte [DCO](https://github.com/teramoby/speedle-plus/blob/master/DCO) y [UPL-1.0 LICENSE](https://github.com/teramoby/speedle-plus/blob/master/LICENSE))
+1. Firme cada commit con `git commit -s` (consulte [DCO](https://github.com/teramoby/speedle-engine/blob/master/DCO) y [UPL-1.0 LICENSE](https://github.com/teramoby/speedle-engine/blob/master/LICENSE))
 2. Haga un fork del repositorio
 3. Solucione un problema existente o cree un issue y soluciónelo
 4. Cree un Pull Request que solucione el problema

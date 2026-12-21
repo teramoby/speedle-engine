@@ -17,7 +17,7 @@ lastmod = 2026-11-17T10:00:00+08:00
 
 スタンドアロンバイナリは、`pkg/store` 配下にファイル、etcd、MongoDB、MySQL の実装を登録します。利用可能であることは同じ運用上の保証を意味するわけではありません。デプロイにあたっては、バックエンドの認証、永続化、トランザクション、および watch の動作を個別に確認してください。以下の設定例はプロパティ名を示すためのものであり、etcd/MongoDB デプロイの実行はこのローカルサンプルの対象外です。
 
-完全なバックエンドは [pms.PolicyStoreManager](https://github.com/teramoby/speedle-plus/blob/master/api/pms/interface.go) を実装します（サービス、認可ポリシー、ロールポリシー、関数の管理、スナップショット読み取り、watch/stop）。ADS はより限定的な読み取り/watch インターフェースである `PolicyStoreManagerADS` を受け入れます。新しいバックエンドを実装する際は、過去のドキュメントの不完全なメソッドリストをコピーするのではなく、実際のインターフェースを確認してください。
+完全なバックエンドは [pms.PolicyStoreManager](https://github.com/teramoby/speedle-engine/blob/master/api/pms/interface.go) を実装します（サービス、認可ポリシー、ロールポリシー、関数の管理、スナップショット読み取り、watch/stop）。ADS はより限定的な読み取り/watch インターフェースである `PolicyStoreManagerADS` を受け入れます。新しいバックエンドを実装する際は、過去のドキュメントの不完全なメソッドリストをコピーするのではなく、実際のインターフェースを確認してください。
 
 ステップバイステップのデプロイガイド: [MySQL セットアップ](/ja/docs/store/mysql/)、[etcd セットアップ](/ja/docs/store/etcd/)、[MongoDB セットアップ](/ja/docs/store/mongodb/)。
 
@@ -66,7 +66,7 @@ lastmod = 2026-11-17T10:00:00+08:00
 
 1 つのデータベースが 1 つのポリシーストアとなり、5 つの固定 InnoDB テーブル（`speedle_services`、`speedle_policies`、`speedle_role_policies`、`speedle_functions`、`speedle_store_meta`）を使用します。複雑な配列やメタデータには JSON カラムを使用します。ポリシーテーブルはカスケード削除でサービスを参照します。サービス名/関数名およびポリシー ID は大文字小文字を区別し、パディングを行わない比較を使用し、最大 255 文字の Unicode 文字をサポートします。ポリシー名は一意である必要はありません。
 
-デフォルトでは、起動時に [schema.sql](https://github.com/teramoby/speedle-plus/blob/master/pkg/store/mysql/schema.sql) を使用して欠落しているテーブルが作成されます。データベースの作成や既存スキーマの変更は行いません。事前構築されたデプロイの場合、プロビジョニングアカウントを使用して選択したデータベースに対して同じ SQL を実行し、`MySQLInitSchema` を `false` に設定します。起動時にスキーマバージョン、必須カラム、および InnoDB エンジンがチェックされます。サポートされていないスキーマバージョンの場合は起動に失敗します。将来のアップグレードには明示的なマイグレーションが必要です。現在のスキーマバージョンは 2 です。バージョン 1 のデータベース向けの一度限りの移行手順は [MySQL セットアップガイド](/ja/docs/store/mysql/) にあります。
+デフォルトでは、起動時に [schema.sql](https://github.com/teramoby/speedle-engine/blob/master/pkg/store/mysql/schema.sql) を使用して欠落しているテーブルが作成されます。データベースの作成や既存スキーマの変更は行いません。事前構築されたデプロイの場合、プロビジョニングアカウントを使用して選択したデータベースに対して同じ SQL を実行し、`MySQLInitSchema` を `false` に設定します。起動時にスキーマバージョン、必須カラム、および InnoDB エンジンがチェックされます。サポートされていないスキーマバージョンの場合は起動に失敗します。将来のアップグレードには明示的なマイグレーションが必要です。現在のスキーマバージョンは 2 です。バージョン 1 のデータベース向けの一度限りの移行手順は [MySQL セットアップガイド](/ja/docs/store/mysql/) にあります。
 
 プロビジョニングにはテーブル作成および初期化の権限が必要です。事前構築されたスキーマの場合、PMS アカウントにはポリシーデータベースに対する `SELECT`、`INSERT`、`UPDATE`、および `DELETE` 権限が必要です。ADS は `SELECT` 権限のみを持ち、自動スキーマ作成を無効にした個別のアカウントを使用できます。リモートデータベースにはドライバーの DSN TLS オプションを使用してください。本番環境のパスワードをコミットされた設定やコマンドライン履歴に含めないでください。
 
@@ -80,7 +80,7 @@ lastmod = 2026-11-17T10:00:00+08:00
 
 ## ビルダーの実装と登録
 
-[store.StoreBuilder](https://github.com/teramoby/speedle-plus/blob/master/pkg/store/store.go) は、`NewStore(map[string]interface{}) (pms.PolicyStoreManager, error)` および `GetStoreParams() map[string]string` を提供します。後者はフラグ名を設定プロパティ名にマッピングします。`init()` 内または `store.NewStore` を呼び出す前に一意のストアタイプを登録してください。重複登録はエラーになります。
+[store.StoreBuilder](https://github.com/teramoby/speedle-engine/blob/master/pkg/store/store.go) は、`NewStore(map[string]interface{}) (pms.PolicyStoreManager, error)` および `GetStoreParams() map[string]string` を提供します。後者はフラグ名を設定プロパティ名にマッピングします。`init()` 内または `store.NewStore` を呼び出す前に一意のストアタイプを登録してください。重複登録はエラーになります。
 
 この完全なサンプルは、ファクトリコントラクトを実証するために既存のファイルバックエンドに委任します。新しいデータベースの実装を主張するものではありません:
 

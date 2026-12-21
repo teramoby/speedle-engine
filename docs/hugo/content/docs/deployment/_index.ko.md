@@ -27,8 +27,8 @@ Linux 또는 macOS 환경에서 Go 1.26.0(또는 동일 릴리스 브랜치의 �
 
 <!-- deployment-check: source-build -->
 ```bash
-git clone --depth 1 https://github.com/teramoby/speedle-plus.git
-cd speedle-plus
+git clone --depth 1 https://github.com/teramoby/speedle-engine.git
+cd speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads
 ```

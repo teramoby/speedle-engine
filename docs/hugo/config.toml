@@ -96,7 +96,7 @@ defaultContentLanguageInSubdir = false
 [[menu.extra]]
     name = "Github"
     weight = -400
-    url = "https://github.com/teramoby/speedle-plus"
+    url = "https://github.com/teramoby/speedle-engine"
 [[menu.extra]]
     name = "About"
     weight = -300
@@ -137,7 +137,7 @@ defaultContentLanguageInSubdir = false
 [[languages.zh.menu.extra]]
     name = "Github"
     weight = -400
-    url = "https://github.com/teramoby/speedle-plus"
+    url = "https://github.com/teramoby/speedle-engine"
 [[languages.zh.menu.extra]]
     name = "关于"
     weight = -300
@@ -178,7 +178,7 @@ defaultContentLanguageInSubdir = false
 [[languages.ja.menu.extra]]
     name = "Github"
     weight = -400
-    url = "https://github.com/teramoby/speedle-plus"
+    url = "https://github.com/teramoby/speedle-engine"
 [[languages.ja.menu.extra]]
     name = "About"
     weight = -300
@@ -215,7 +215,7 @@ defaultContentLanguageInSubdir = false
 [[languages.ko.menu.extra]]
     name = "Github"
     weight = -400
-    url = "https://github.com/teramoby/speedle-plus"
+    url = "https://github.com/teramoby/speedle-engine"
 [[languages.ko.menu.extra]]
     name = "소개"
     weight = -300
@@ -252,7 +252,7 @@ defaultContentLanguageInSubdir = false
 [[languages.es.menu.extra]]
     name = "Github"
     weight = -400
-    url = "https://github.com/teramoby/speedle-plus"
+    url = "https://github.com/teramoby/speedle-engine"
 [[languages.es.menu.extra]]
     name = "Acerca de"
     weight = -300

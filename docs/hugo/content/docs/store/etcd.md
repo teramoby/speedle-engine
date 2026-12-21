@@ -19,8 +19,8 @@ Prepare Bash, Git, curl, Docker and Go 1.26.0. Start Docker, then build the nati
 
 <!-- etcd-step: build -->
 ```bash
-git clone --depth 1 https://github.com/teramoby/speedle-plus.git
-cd speedle-plus
+git clone --depth 1 https://github.com/teramoby/speedle-engine.git
+cd speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads
 ```

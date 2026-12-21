@@ -27,8 +27,8 @@ Utilice Go 1.26.0 (o un parche más reciente en la misma rama de lanzamiento) (s
 
 <!-- deployment-check: source-build -->
 ```bash
-git clone --depth 1 https://github.com/teramoby/speedle-plus.git
-cd speedle-plus
+git clone --depth 1 https://github.com/teramoby/speedle-engine.git
+cd speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads
 ```
@@ -51,7 +51,7 @@ Utilice un archivo de políticas nuevo; PMS lo crea si no existe. Siga la guía 
 
 ## Binarios de la versión e imágenes de contenedor
 
-Cada versión publicada por el flujo de publicación adjunta binarios precompilados de `spctl`, `speedle-pms` y `speedle-ads` para macOS y Linux en amd64 y arm64, con el nombre `<command>_<os>_<arch>`, además de un archivo `checksums.txt`. Descárguelos desde la [página de versiones](https://github.com/teramoby/speedle-plus/releases) y verifique cada archivo con su suma SHA-256 antes de ejecutarlo. El archivo de sumas se adjunta a la misma versión, así que detecta descargas incompletas o dañadas y no autentica la versión. Los binarios y las imágenes de contenedor los produce el flujo de publicación, por lo que están disponibles a partir de la primera versión creada después de añadir ese flujo.
+Cada versión publicada por el flujo de publicación adjunta binarios precompilados de `spctl`, `speedle-pms` y `speedle-ads` para macOS y Linux en amd64 y arm64, con el nombre `<command>_<os>_<arch>`, además de un archivo `checksums.txt`. Descárguelos desde la [página de versiones](https://github.com/teramoby/speedle-engine/releases) y verifique cada archivo con su suma SHA-256 antes de ejecutarlo. El archivo de sumas se adjunta a la misma versión, así que detecta descargas incompletas o dañadas y no autentica la versión. Los binarios y las imágenes de contenedor los produce el flujo de publicación, por lo que están disponibles a partir de la primera versión creada después de añadir ese flujo.
 
 El flujo de publicación también publica una imagen de contenedor multiarquitectura para Linux amd64 y arm64. Contiene `speedle-pms`, `speedle-ads` y `spctl`; el primer argumento selecciona el programa:
 

@@ -39,14 +39,11 @@ More info about dep, please refer to Installation part in https://github.com/gol
 
 ```bash
    cd $GOPATH/src
-   git clone git@github.com:teramoby/speedle-plus.git
-   mkdir -p github.com/oracle
-   mv speedle github.com/oracle/
+   mkdir -p github.com/teramoby
+   git clone https://github.com/teramoby/speedle-engine.git github.com/teramoby/speedle-plus
 ```
 
-Notes:
-you need to get account of gitlab and permission of this project.
-the last two steps are used to make Oracle SSO works.
+The checkout directory matches the existing Go module path.
 
 # Build Speedle
 

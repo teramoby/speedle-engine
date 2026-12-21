@@ -35,7 +35,7 @@ The legacy gRPC `ContextRequest.attributes` map contains strings. It is not the 
 
 ## Embedded Go APIs
 
-- [Policy management interfaces](https://github.com/teramoby/speedle-plus/tree/master/api/pms)
-- [Authorization decision interfaces](https://github.com/teramoby/speedle-plus/tree/master/api/ads)
+- [Policy management interfaces](https://github.com/teramoby/speedle-engine/tree/master/api/pms)
+- [Authorization decision interfaces](https://github.com/teramoby/speedle-engine/tree/master/api/ads)
 
 See [embedded mode](/docs/deployment/embedded/) for a complete application and resource lifecycle example.

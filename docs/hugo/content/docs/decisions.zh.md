@@ -48,7 +48,7 @@ printf '{}\n' > docs-policies.json
 
 ## 创建可重复的测试策略
 
-[测试文件](https://github.com/teramoby/speedle-plus/blob/master/website/tests/examples/bookstore.json)给 Alan 分配 `role1`、`role2`；其中 `role1` 可以下载 `/books/HarryPotter`。
+[测试文件](https://github.com/teramoby/speedle-engine/blob/master/website/tests/examples/bookstore.json)给 Alan 分配 `role1`、`role2`；其中 `role1` 可以下载 `/books/HarryPotter`。
 
 <!-- docs-check: bookstore-fixture -->
 ```bash

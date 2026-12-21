@@ -13,7 +13,7 @@ per-site difference**.
 The values below are measured from the live CSS, not invented:
 
 - **Engine**: `docs/css/site.css` and `docs/css/navigation.css`
-  (`header-20261027`) in `teramoby/speedle-plus`.
+  (`header-20261027`) in `teramoby/speedle-engine`.
 - **AI**: `https://ai.speedle.io/styles.css`, the reference implementation of
   the shared header and footer.
 - **Cloud**: `apps/console/src/styles/tokens.css` at `main` in
@@ -437,7 +437,7 @@ the left and three product cards on the right, then a hairline legal bar.
 - Use these five links, in this order:
   1. Email — `mailto:contact@speedle.io`
   2. Google Groups — <https://groups.google.com/forum/#!forum/speedle-users>
-  3. GitHub — <https://github.com/teramoby/speedle-plus>
+  3. GitHub — <https://github.com/teramoby/speedle-engine>
   4. Discord — <https://discord.gg/uaY2xVsbbT>
   5. X — <https://x.com/teramoby>
 - Each is a 36 px × 36 px box, 1 px border, radius 10 px, 20 px icon, gap 8 px;

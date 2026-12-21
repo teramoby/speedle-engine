@@ -23,4 +23,4 @@ bref = "사용자 정의 정책 저장소나 서비스 어댑터를 사용합니
 
 취소 시 gRPC를 먼저 중지하고 HTTP 요청에 5초의 유예 기간을 준 뒤 연결을 닫습니다. `ads.WithShutdownTimeout(d)`로 양의 유예 기간을 설정합니다. 자체 핸들러와 게이트는 요청 컨텍스트 취소를 따라야 합니다. 두 프로토콜 모두 로컬 토큰 검증 전에 경로를 선택하며 대체 처리는 원래 토큰과 주체의 인증을 담당합니다. 로컬 경로는 정상 검증을 유지합니다. 평가 오류가 있으면 응답이 허용을 주장해도 `Allowed`를 false, `Reason`을 `ERROR_IN_EVALUATION`으로 바꾸고 `evaluation_error`를 감사에 기록합니다.
 
-[테스트 전용 저장소와 게이트](https://github.com/teramoby/speedle-plus/blob/master/pkg/ads/extensions_test.go), [저장소 인터페이스](https://github.com/teramoby/speedle-plus/tree/master/pkg/store), [임베디드 배포](/ko/docs/deployment/embedded/)를 참조하세요.
+[테스트 전용 저장소와 게이트](https://github.com/teramoby/speedle-engine/blob/master/pkg/ads/extensions_test.go), [저장소 인터페이스](https://github.com/teramoby/speedle-engine/tree/master/pkg/store), [임베디드 배포](/ko/docs/deployment/embedded/)를 참조하세요.

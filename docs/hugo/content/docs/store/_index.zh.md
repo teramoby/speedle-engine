@@ -17,7 +17,7 @@ lastmod = 2026-11-17T10:00:00+08:00
 
 独立服务在 `pkg/store` 下注册 file、etcd、MongoDB、MySQL 实现。可用不代表具有相同的运维保证，部署前应分别审查后端认证、持久化、事务与 watch 行为。下方配置说明属性名称，本地示例不涉及启动 etcd/MongoDB 集群。
 
-完整后端实现 [pms.PolicyStoreManager](https://github.com/teramoby/speedle-plus/blob/master/api/pms/interface.go)：服务、授权策略、角色策略、函数管理，以及快照读取与 watch/stop。ADS 接受较窄的只读/watch 接口 `PolicyStoreManagerADS`。实现新后端时应以实际接口为准，不能照搬历史文档中不完整的方法列表。
+完整后端实现 [pms.PolicyStoreManager](https://github.com/teramoby/speedle-engine/blob/master/api/pms/interface.go)：服务、授权策略、角色策略、函数管理，以及快照读取与 watch/stop。ADS 接受较窄的只读/watch 接口 `PolicyStoreManagerADS`。实现新后端时应以实际接口为准，不能照搬历史文档中不完整的方法列表。
 
 逐步部署教程：[MySQL 配置指南](/docs/store/mysql/)、[etcd 配置指南](/docs/store/etcd/)与 [MongoDB 配置指南](/docs/store/mongodb/)。
 
@@ -84,7 +84,7 @@ file 存储的 PMS 写入先完整序列化并同步临时文件，再在同一�
 
 一个数据库对应一个策略存储，使用五张固定名称的 InnoDB 表：`speedle_services`、`speedle_policies`、`speedle_role_policies`、`speedle_functions` 和 `speedle_store_meta`。复杂数组与 metadata 使用 JSON 字段。两张策略表通过外键关联服务，并随服务级联删除。服务名、函数名和策略 ID 区分大小写、保留尾部空格，最长 255 个 Unicode 字符；策略名称允许重复。
 
-默认启动时使用 [schema.sql](https://github.com/teramoby/speedle-plus/blob/master/pkg/store/mysql/schema.sql) 创建缺失的表，不创建数据库，也不修改已有表结构。预建表部署时，先使用初始化账号对选定数据库执行同一份 SQL，再将 `MySQLInitSchema` 设置为 `false`。启动会检查结构版本、必要字段与 InnoDB 引擎；不支持的结构版本会导致启动失败，未来升级需要显式执行迁移。当前结构版本为 2；版本 1 数据库的一次性迁移见 [MySQL 配置指南](/docs/store/mysql/)。
+默认启动时使用 [schema.sql](https://github.com/teramoby/speedle-engine/blob/master/pkg/store/mysql/schema.sql) 创建缺失的表，不创建数据库，也不修改已有表结构。预建表部署时，先使用初始化账号对选定数据库执行同一份 SQL，再将 `MySQLInitSchema` 设置为 `false`。启动会检查结构版本、必要字段与 InnoDB 引擎；不支持的结构版本会导致启动失败，未来升级需要显式执行迁移。当前结构版本为 2；版本 1 数据库的一次性迁移见 [MySQL 配置指南](/docs/store/mysql/)。
 
 初始化需要建表和写入初始数据的权限。预建表后，PMS 运行账号需要策略数据库上的 `SELECT`、`INSERT`、`UPDATE`、`DELETE` 权限；ADS 可使用独立的只读 `SELECT` 账号，并关闭自动建表。远程数据库连接通过驱动 DSN 配置 TLS。生产密码不要提交到配置仓库或写入命令行历史。
 
@@ -98,7 +98,7 @@ file 存储的 PMS 写入先完整序列化并同步临时文件，再在同一�
 
 ## 实现并注册 builder
 
-[store.StoreBuilder](https://github.com/teramoby/speedle-plus/blob/master/pkg/store/store.go)提供 `NewStore(map[string]interface{}) (pms.PolicyStoreManager, error)` 与 `GetStoreParams() map[string]string`。后者把 flag 名称映射到配置属性名。在 `init()` 或调用 `store.NewStore` 之前注册唯一的存储类型，重复注册会报错。
+[store.StoreBuilder](https://github.com/teramoby/speedle-engine/blob/master/pkg/store/store.go)提供 `NewStore(map[string]interface{}) (pms.PolicyStoreManager, error)` 与 `GetStoreParams() map[string]string`。后者把 flag 名称映射到配置属性名。在 `init()` 或调用 `store.NewStore` 之前注册唯一的存储类型，重复注册会报错。
 
 以下完整示例复用文件后端，演示工厂接口与注册流程，并不声称实现了一个新数据库：
 

@@ -127,7 +127,7 @@ ANNOTATIONS = {
 # Non-page links used by llms.txt. Every URL is checked when --check-links runs.
 FIXED_LINKS = {
     "llms-full": (f"{ORIGIN}/llms-full.txt", "The full English documentation in one Markdown file, including the complete SPDL reference."),
-    "repository": ("https://github.com/teramoby/speedle-plus/", "Canonical source code (Go), issues and releases."),
+    "repository": ("https://github.com/teramoby/speedle-engine/", "Canonical source code (Go), issues and releases."),
     "sdk_repository": ("https://github.com/teramoby/speedle-sdk/", "Source and reference for the six client SDKs."),
     "license": ("https://oss.oracle.com/licenses/upl/", "Universal Permissive License v1.0."),
     "ai": ("https://ai.speedle.io/", "Authorization for and with AI agents: use AI to manage access, and control what AI can access."),
@@ -329,7 +329,7 @@ def render_llms(pages, definition):
             "so authorization logic stays out of application code. SPDL (Speedle Policy Definition Language) is "
             "the language for its policies and role policies. The full English documentation is in "
             f"[llms-full.txt]({ORIGIN}/llms-full.txt); the canonical source is "
-            "[teramoby/speedle-plus](https://github.com/teramoby/speedle-plus/) "
+            "[teramoby/speedle-engine](https://github.com/teramoby/speedle-engine/) "
             "under the Universal Permissive License v1.0."
         ),
         section("Start here", [
@@ -512,7 +512,7 @@ def render_full(pages, definition):
     intro = (
         f"This file contains the complete English documentation published at {ORIGIN}/, "
         f"including the full reference for SPDL (Speedle Policy Definition Language). Index: {ORIGIN}/llms.txt. "
-        f"Canonical source: https://github.com/teramoby/speedle-plus (Universal Permissive License v1.0)."
+        f"Canonical source: https://github.com/teramoby/speedle-engine (Universal Permissive License v1.0)."
     )
     return "\n\n".join([
         "# Speedle — full documentation",

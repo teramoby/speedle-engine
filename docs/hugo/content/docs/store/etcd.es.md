@@ -19,8 +19,8 @@ Prepare Bash, Git, curl, Docker y Go 1.26.0. Inicie Docker y luego compile los s
 
 <!-- etcd-step: build -->
 ```bash
-git clone --depth 1 https://github.com/teramoby/speedle-plus.git
-cd speedle-plus
+git clone --depth 1 https://github.com/teramoby/speedle-engine.git
+cd speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads
 ```

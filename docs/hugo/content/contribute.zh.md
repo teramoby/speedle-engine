@@ -15,7 +15,7 @@ lastmod = 2026-11-08T11:21:16+08:00
 
 ## 推广
 
-如果喜欢 Speedle，欢迎到 [GitHub 项目页](https://github.com/teramoby/speedle-plus)点一颗星，把它推荐给朋友或同事，也可以分享你的使用经验。
+如果喜欢 Speedle，欢迎到 [GitHub 项目页](https://github.com/teramoby/speedle-engine)点一颗星，把它推荐给朋友或同事，也可以分享你的使用经验。
 
 <a id="讨论和用户社区"></a>
 ## 讨论与社区
@@ -27,7 +27,7 @@ lastmod = 2026-11-08T11:21:16+08:00
 <a id="issues"></a>
 ## 问题反馈
 
-发现缺陷或有功能建议，请提交 [GitHub issue](https://github.com/teramoby/speedle-plus/issues)，并尽量提供：
+发现缺陷或有功能建议，请提交 [GitHub issue](https://github.com/teramoby/speedle-engine/issues)，并尽量提供：
 
 1. Speedle 版本
 2. 问题描述
@@ -40,7 +40,7 @@ lastmod = 2026-11-08T11:21:16+08:00
 
 贡献代码请按以下步骤操作：
 
-1. 用 `git commit -s` 为每次提交添加签名（参见 [DCO](https://github.com/teramoby/speedle-plus/blob/master/DCO) 和 [UPL-1.0 LICENSE](https://github.com/teramoby/speedle-plus/blob/master/LICENSE)）
+1. 用 `git commit -s` 为每次提交添加签名（参见 [DCO](https://github.com/teramoby/speedle-engine/blob/master/DCO) 和 [UPL-1.0 LICENSE](https://github.com/teramoby/speedle-engine/blob/master/LICENSE)）
 2. Fork Speedle 代码库
 3. 修复已有 issue，或先创建 issue 再修复
 4. 提交修复该 issue 的 Pull Request

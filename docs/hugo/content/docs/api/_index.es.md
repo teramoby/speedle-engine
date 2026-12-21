@@ -35,7 +35,7 @@ El mapa heredado `ContextRequest.attributes` de gRPC contiene cadenas de texto. 
 
 ## APIs de Go en modo integrado
 
-- [Interfaces de gestión de políticas](https://github.com/teramoby/speedle-plus/tree/master/api/pms)
-- [Interfaces de decisiones de autorización](https://github.com/teramoby/speedle-plus/tree/master/api/ads)
+- [Interfaces de gestión de políticas](https://github.com/teramoby/speedle-engine/tree/master/api/pms)
+- [Interfaces de decisiones de autorización](https://github.com/teramoby/speedle-engine/tree/master/api/ads)
 
 Consulte el [modo integrado](/es/docs/deployment/embedded/) para ver un ejemplo completo del ciclo de vida de recursos y aplicaciones.

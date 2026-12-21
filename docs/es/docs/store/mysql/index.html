@@ -59,7 +59,7 @@
         <a href="/es/#about">Acerca de</a><a href="/es/#features">Características</a>
         <a href="/es/quick-start/">Comenzar</a><a href="/es/docs/">Documentación</a><a href="/es/playground/">Playground</a>
         <div class="languages"><button class="languages-button" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="languages-panel">Español<svg class="languages-chevron" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="languages-heading" aria-hidden="true">Idiomas</span><div class="languages-panel" id="languages-panel" role="group" aria-label="Idiomas"><a class="language-row" href="/docs/store/mysql/" lang="en" hreflang="en" >English</a><a class="language-row" href="/ja/docs/store/mysql/" lang="ja" hreflang="ja">日本語</a><a class="language-row" href="/ko/docs/store/mysql/" lang="ko" hreflang="ko">한국어</a><a class="language-row" href="/es/docs/store/mysql/" lang="es" hreflang="es" aria-current="page">Español</a><a class="language-row" href="/zh/docs/store/mysql/" lang="zh-CN" hreflang="zh-CN">中文</a></div></div>
-        <a class="nav-github" href="https://github.com/teramoby/speedle-plus">GitHub</a>
+        <a class="nav-github" href="https://github.com/teramoby/speedle-engine">GitHub</a>
       </nav>
     </div>
   </header>
@@ -205,11 +205,11 @@
 <p>Instale Git, Bash, curl, Docker y una versión compatible de Go (Go 1.26.0). Docker debe estar en ejecución. Compile desde el código fuente actual para que ambos binarios contengan el almacenamiento <code>mysql</code>; una versión anterior instalada podría no incluirlo.</p>
 
 <!-- mysql-step: build -->
-<div class="highlight"><pre style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4"><code class="language-bash" data-lang="bash">git clone --depth <span style="color:#bd93f9">1</span> https://github.com/teramoby/speedle-plus.git
-<span style="color:#8be9fd;font-style:italic">cd</span> speedle-plus
+<div class="highlight"><pre style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4"><code class="language-bash" data-lang="bash">git clone --depth <span style="color:#bd93f9">1</span> https://github.com/teramoby/speedle-engine.git
+<span style="color:#8be9fd;font-style:italic">cd</span> speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads</code></pre></div>
-<p>Ejecute los comandos restantes desde este directorio <code>speedle-plus</code>. Mantenga libres los puertos 3306, 6733 y 6734, o modifique las direcciones correspondientes en cada comando y archivo de configuración a continuación.</p>
+<p>Ejecute los comandos restantes desde este directorio <code>speedle-engine</code>. Mantenga libres los puertos 3306, 6733 y 6734, o modifique las direcciones correspondientes en cada comando y archivo de configuración a continuación.</p>
 
 <h2 id="2-iniciar-mysql-8-4">2. Iniciar MySQL 8.4</h2>
 
@@ -371,7 +371,7 @@ chmod <span style="color:#bd93f9">600</span> mysql-demo/pms.json mysql-demo/ads.
 
 <h2 id="crear-previamente-el-esquema-sin-privilegios-ddl-en-tiempo-de-ejecución">Crear previamente el esquema sin privilegios DDL en tiempo de ejecución</h2>
 
-<p>Como alternativa a la creación automática de tablas, ejecute el script <a href="https://github.com/teramoby/speedle-plus/blob/master/pkg/store/mysql/schema.sql">schema.sql</a> del repositorio con una cuenta de aprovisionamiento antes de iniciar cualquiera de los servicios:</p>
+<p>Como alternativa a la creación automática de tablas, ejecute el script <a href="https://github.com/teramoby/speedle-engine/blob/master/pkg/store/mysql/schema.sql">schema.sql</a> del repositorio con una cuenta de aprovisionamiento antes de iniciar cualquiera de los servicios:</p>
 
 <!-- mysql-step: schema -->
 <div class="highlight"><pre style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4"><code class="language-bash" data-lang="bash">docker <span style="color:#8be9fd;font-style:italic">exec</span> -i speedle-mysql mysql --user<span style="color:#ff79c6">=</span>root --password<span style="color:#ff79c6">=</span>SpeedleDemoRoot84 speedle &lt; pkg/store/mysql/schema.sql</code></pre></div>
@@ -498,7 +498,7 @@ chmod <span style="color:#bd93f9">600</span> mysql-demo/pms.json mysql-demo/ads.
         <nav class="social" aria-label="Enlaces comunitarios">
           <a href="mailto:contact@speedle.io" aria-label="Email contact@speedle.io" title="contact@speedle.io"><img src="/img/speedle/28.%20Mail.svg" width="40" height="40" alt=""></a>
           <a href="https://groups.google.com/forum/#!forum/speedle-users" aria-label="Google Groups" title="Google Groups — speedle-users"><img src="/img/speedle/Google-Groups.svg" width="24" height="24" alt=""></a>
-          <a href="https://github.com/teramoby/speedle-plus" aria-label="GitHub"><img src="/img/speedle/18.%20Github.svg" width="40" height="40" alt=""></a>
+          <a href="https://github.com/teramoby/speedle-engine" aria-label="GitHub"><img src="/img/speedle/18.%20Github.svg" width="40" height="40" alt=""></a>
           <a href="https://discord.gg/uaY2xVsbbT" aria-label="Discord"><img src="/img/speedle/Discord.svg" width="64" height="48" alt=""></a>
           <a href="https://x.com/teramoby" aria-label="X"><img src="/img/speedle/X.svg" alt=""></a>
         </nav>

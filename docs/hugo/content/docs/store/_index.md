@@ -17,7 +17,7 @@ lastmod = 2026-11-17T10:00:00+08:00
 
 The standalone binaries register file, etcd, MongoDB and MySQL implementations under `pkg/store`. Availability does not mean identical operational guarantees; review backend authentication, persistence, transaction and watch behavior for your deployment. The configuration below illustrates property names; running etcd/MongoDB deployments is outside this local example.
 
-A full backend implements [pms.PolicyStoreManager](https://github.com/teramoby/speedle-plus/blob/master/api/pms/interface.go): service, authorization-policy, role-policy and function management, snapshot reads and watch/stop. ADS accepts the narrower `PolicyStoreManagerADS` read/watch interface. Check the actual interfaces when implementing a backend, rather than copying a partial historical method list.
+A full backend implements [pms.PolicyStoreManager](https://github.com/teramoby/speedle-engine/blob/master/api/pms/interface.go): service, authorization-policy, role-policy and function management, snapshot reads and watch/stop. ADS accepts the narrower `PolicyStoreManagerADS` read/watch interface. Check the actual interfaces when implementing a backend, rather than copying a partial historical method list.
 
 For deployment walkthroughs, see [MySQL Setup](/docs/store/mysql/),
 [etcd Setup](/docs/store/etcd/) and [MongoDB Setup](/docs/store/mongodb/).
@@ -95,7 +95,7 @@ Environment variables use the same mapping, for example `SPDL_MYSQLSTORE_DSN`. D
 
 One database is one policy store, using five fixed InnoDB tables: `speedle_services`, `speedle_policies`, `speedle_role_policies`, `speedle_functions`, and `speedle_store_meta`. Complex arrays and metadata use JSON columns. Policy tables reference the service with cascading deletion. Service/function names and policy IDs use case-sensitive, non-padding comparisons and support up to 255 Unicode characters; policy names need not be unique.
 
-By default, startup creates missing tables using [schema.sql](https://github.com/teramoby/speedle-plus/blob/master/pkg/store/mysql/schema.sql). It does not create a database or alter an existing schema. For a prebuilt deployment, run that same SQL against the selected database using a provisioning account, then set `MySQLInitSchema` to `false`. Startup checks the schema version, required columns and InnoDB engines. An unsupported schema version fails startup; future upgrades require an explicit migration. The current schema version is 2; the [MySQL setup guide](/docs/store/mysql/) includes the one-time migration for a version 1 database.
+By default, startup creates missing tables using [schema.sql](https://github.com/teramoby/speedle-engine/blob/master/pkg/store/mysql/schema.sql). It does not create a database or alter an existing schema. For a prebuilt deployment, run that same SQL against the selected database using a provisioning account, then set `MySQLInitSchema` to `false`. Startup checks the schema version, required columns and InnoDB engines. An unsupported schema version fails startup; future upgrades require an explicit migration. The current schema version is 2; the [MySQL setup guide](/docs/store/mysql/) includes the one-time migration for a version 1 database.
 
 Provisioning requires table-creation and initialization privileges. With a prebuilt schema, the PMS account needs `SELECT`, `INSERT`, `UPDATE`, and `DELETE` on the policy database; ADS can use a separate account with only `SELECT` and automatic schema creation disabled. Use driver DSN TLS options for remote databases. Do not put production passwords in committed configuration or command-line history.
 
@@ -109,7 +109,7 @@ The operation timeout also bounds connection-pool waits and transaction lock wai
 
 ## Implement and register a builder
 
-A [store.StoreBuilder](https://github.com/teramoby/speedle-plus/blob/master/pkg/store/store.go) provides `NewStore(map[string]interface{}) (pms.PolicyStoreManager, error)` and `GetStoreParams() map[string]string`. The latter maps flag names to configuration property names. Register a unique store type in `init()` or before calling `store.NewStore`; duplicate registration is an error.
+A [store.StoreBuilder](https://github.com/teramoby/speedle-engine/blob/master/pkg/store/store.go) provides `NewStore(map[string]interface{}) (pms.PolicyStoreManager, error)` and `GetStoreParams() map[string]string`. The latter maps flag names to configuration property names. Register a unique store type in `init()` or before calling `store.NewStore`; duplicate registration is an error.
 
 This complete example delegates to the existing file backend to demonstrate the factory contract. It does not claim to implement a new database:
 

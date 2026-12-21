@@ -48,7 +48,7 @@ printf '{}
 
 ## 再現可能なポリシーセットの作成
 
-[フィクスチャ](https://github.com/teramoby/speedle-plus/blob/master/website/tests/examples/bookstore.json) は Alan に `role1` と `role2` を割り当て、`role1` は `/books/HarryPotter` のダウンロードが許可されます。
+[フィクスチャ](https://github.com/teramoby/speedle-engine/blob/master/website/tests/examples/bookstore.json) は Alan に `role1` と `role2` を割り当て、`role1` は `/books/HarryPotter` のダウンロードが許可されます。
 
 <!-- docs-check: bookstore-fixture -->
 ```bash

@@ -19,13 +19,13 @@ lastmod = 2026-11-17T10:00:00+08:00
 
 <!-- mysql-step: build -->
 ```bash
-git clone --depth 1 https://github.com/teramoby/speedle-plus.git
-cd speedle-plus
+git clone --depth 1 https://github.com/teramoby/speedle-engine.git
+cd speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads
 ```
 
-后续命令都在这个 `speedle-plus` 目录执行。确认 3306、6733、6734 端口未被占用；若修改端口，需同步修改下文的命令和配置。
+后续命令都在这个 `speedle-engine` 目录执行。确认 3306、6733、6734 端口未被占用；若修改端口，需同步修改下文的命令和配置。
 
 ## 2. 启动 MySQL 8.4
 
@@ -192,7 +192,7 @@ curl -fsS -X POST http://127.0.0.1:6733/policy-mgmt/v1/service/mysql-demo/policy
 
 ## 可选：预先建表，运行时不授予 DDL 权限
 
-如果不允许服务账号自动建表，可在启动服务前，用初始化账号执行仓库中的同一份 [schema.sql](https://github.com/teramoby/speedle-plus/blob/master/pkg/store/mysql/schema.sql)：
+如果不允许服务账号自动建表，可在启动服务前，用初始化账号执行仓库中的同一份 [schema.sql](https://github.com/teramoby/speedle-engine/blob/master/pkg/store/mysql/schema.sql)：
 
 <!-- mysql-step: schema -->
 ```bash

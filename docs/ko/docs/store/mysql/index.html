@@ -59,7 +59,7 @@
         <a href="/ko/#about">Speedle 소개</a><a href="/ko/#features">기능</a>
         <a href="/ko/quick-start/">시작하기</a><a href="/ko/docs/">문서</a><a href="/ko/playground/">Playground</a>
         <div class="languages"><button class="languages-button" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="languages-panel">한국어<svg class="languages-chevron" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="languages-heading" aria-hidden="true">언어</span><div class="languages-panel" id="languages-panel" role="group" aria-label="언어"><a class="language-row" href="/docs/store/mysql/" lang="en" hreflang="en">English</a><a class="language-row" href="/ja/docs/store/mysql/" lang="ja" hreflang="ja" >日本語</a><a class="language-row" href="/ko/docs/store/mysql/" lang="ko" hreflang="ko" aria-current="page">한국어</a><a class="language-row" href="/es/docs/store/mysql/" lang="es" hreflang="es">Español</a><a class="language-row" href="/zh/docs/store/mysql/" lang="zh-CN" hreflang="zh-CN" >中文</a></div></div>
-        <a class="nav-github" href="https://github.com/teramoby/speedle-plus">GitHub</a>
+        <a class="nav-github" href="https://github.com/teramoby/speedle-engine">GitHub</a>
       </nav>
     </div>
   </header>
@@ -205,11 +205,11 @@
 <p>Git, Bash, curl, Docker 및 지원되는 Go 툴체인(Go 1.26.0)을 설치합니다. Docker가 실행 중이어야 합니다. 두 바이너리에 모두 <code>mysql</code> 저장소가 포함되도록 최신 소스에서 빌드합니다. 이전에 설치된 이전 릴리스에는 포함되지 않았을 수 있습니다.</p>
 
 <!-- mysql-step: build -->
-<div class="highlight"><pre style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4"><code class="language-bash" data-lang="bash">git clone --depth <span style="color:#bd93f9">1</span> https://github.com/teramoby/speedle-plus.git
-<span style="color:#8be9fd;font-style:italic">cd</span> speedle-plus
+<div class="highlight"><pre style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4"><code class="language-bash" data-lang="bash">git clone --depth <span style="color:#bd93f9">1</span> https://github.com/teramoby/speedle-engine.git
+<span style="color:#8be9fd;font-style:italic">cd</span> speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads</code></pre></div>
-<p>나머지 명령은 이 <code>speedle-plus</code> 디렉터리에서 실행합니다. 포트 3306, 6733, 6734를 비워 두거나 아래의 모든 명령 및 구성에서 해당 주소를 변경하십시오.</p>
+<p>나머지 명령은 이 <code>speedle-engine</code> 디렉터리에서 실행합니다. 포트 3306, 6733, 6734를 비워 두거나 아래의 모든 명령 및 구성에서 해당 주소를 변경하십시오.</p>
 
 <h2 id="2-mysql-8-4-시작">2. MySQL 8.4 시작</h2>
 
@@ -321,7 +321,7 @@ cat &gt; mysql-demo/ads.json <span style="color:#f1fa8c">&lt;&lt;&#39;JSON&#39;
 
 <h2 id="런타임-ddl-권한-없이-스키마-사전-생성">런타임 DDL 권한 없이 스키마 사전 생성</h2>
 
-<p>자동 테이블 생성의 대안으로 서비스를 시작하기 전에 프로비저닝 계정을 사용하여 저장소의 <a href="https://github.com/teramoby/speedle-plus/blob/master/pkg/store/mysql/schema.sql">schema.sql</a>을 실행합니다:</p>
+<p>자동 테이블 생성의 대안으로 서비스를 시작하기 전에 프로비저닝 계정을 사용하여 저장소의 <a href="https://github.com/teramoby/speedle-engine/blob/master/pkg/store/mysql/schema.sql">schema.sql</a>을 실행합니다:</p>
 
 <!-- mysql-step: schema -->
 <div class="highlight"><pre style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4"><code class="language-bash" data-lang="bash">docker <span style="color:#8be9fd;font-style:italic">exec</span> -i speedle-mysql mysql --user<span style="color:#ff79c6">=</span>root --password<span style="color:#ff79c6">=</span>SpeedleDemoRoot84 speedle &lt; pkg/store/mysql/schema.sql</code></pre></div>
@@ -448,7 +448,7 @@ cat &gt; mysql-demo/ads.json <span style="color:#f1fa8c">&lt;&lt;&#39;JSON&#39;
         <nav class="social" aria-label="커뮤니티 링크">
           <a href="mailto:contact@speedle.io" aria-label="이메일 보내기 contact@speedle.io" title="contact@speedle.io"><img src="/img/speedle/28.%20Mail.svg" width="40" height="40" alt=""></a>
           <a href="https://groups.google.com/forum/#!forum/speedle-users" aria-label="Google Groups" title="Google Groups — speedle-users"><img src="/img/speedle/Google-Groups.svg" width="24" height="24" alt=""></a>
-          <a href="https://github.com/teramoby/speedle-plus" aria-label="GitHub"><img src="/img/speedle/18.%20Github.svg" width="40" height="40" alt=""></a>
+          <a href="https://github.com/teramoby/speedle-engine" aria-label="GitHub"><img src="/img/speedle/18.%20Github.svg" width="40" height="40" alt=""></a>
           <a href="https://discord.gg/uaY2xVsbbT" aria-label="Discord"><img src="/img/speedle/Discord.svg" width="64" height="48" alt=""></a>
           <a href="https://x.com/teramoby" aria-label="X"><img src="/img/speedle/X.svg" alt=""></a>
         </nav>

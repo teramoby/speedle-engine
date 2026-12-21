@@ -49,7 +49,7 @@ printf '{}\n' > docs-policies.json
 
 ## 예제 정책 생성
 
-이 [픽스처](https://github.com/teramoby/speedle-plus/blob/master/website/tests/examples/diagnosis.json)는 `^/api/v1/example/.*$` 하위의 `get`을 허용하지만, `user1`에 대해 `/api/v1/example/res1`을 명시적으로 거부합니다.
+이 [픽스처](https://github.com/teramoby/speedle-engine/blob/master/website/tests/examples/diagnosis.json)는 `^/api/v1/example/.*$` 하위의 `get`을 허용하지만, `user1`에 대해 `/api/v1/example/res1`을 명시적으로 거부합니다.
 
 <!-- docs-check: diagnosis-fixture -->
 ```bash

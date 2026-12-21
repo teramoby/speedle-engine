@@ -2,7 +2,7 @@
 
 > Speedle is an open-source (UPL-1.0) authorization engine with the SPDL policy language. It consists of ADS (decisions) and PMS (policy management), SDKs in six languages, and Speedle AI (authorization for and with AI agents, an MCP server, and the policy-modeler skill).
 
-Speedle evaluates RBAC and ABAC policies for users, services and processes acting on behalf of users, so authorization logic stays out of application code. SPDL (Speedle Policy Definition Language) is the language for its policies and role policies. The full English documentation is in [llms-full.txt](https://engine.speedle.io/llms-full.txt); the canonical source is [teramoby/speedle-plus](https://github.com/teramoby/speedle-plus/) under the Universal Permissive License v1.0.
+Speedle evaluates RBAC and ABAC policies for users, services and processes acting on behalf of users, so authorization logic stays out of application code. SPDL (Speedle Policy Definition Language) is the language for its policies and role policies. The full English documentation is in [llms-full.txt](https://engine.speedle.io/llms-full.txt); the canonical source is [teramoby/speedle-engine](https://github.com/teramoby/speedle-engine/) under the Universal Permissive License v1.0.
 
 ## Start here
 
@@ -68,7 +68,7 @@ All six SDKs are published: Maven Central `io.speedle:speedle-sdk` 1.10.0, PyPI 
 
 ## Source, releases and license
 
-- [Source code](https://github.com/teramoby/speedle-plus/): Canonical source code (Go), issues and releases.
+- [Source code](https://github.com/teramoby/speedle-engine/): Canonical source code (Go), issues and releases.
 - [SDK source](https://github.com/teramoby/speedle-sdk/): Source and reference for the six client SDKs.
 - [Versions](https://engine.speedle.io/docs/versions/): Release history and semantic versioning.
 - [License](https://oss.oracle.com/licenses/upl/): Universal Permissive License v1.0.

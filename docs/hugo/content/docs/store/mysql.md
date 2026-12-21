@@ -23,13 +23,13 @@ contain the `mysql` store; an older installed release may not contain it.
 
 <!-- mysql-step: build -->
 ```bash
-git clone --depth 1 https://github.com/teramoby/speedle-plus.git
-cd speedle-plus
+git clone --depth 1 https://github.com/teramoby/speedle-engine.git
+cd speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads
 ```
 
-Run the remaining commands from this `speedle-plus` directory. Keep ports 3306,
+Run the remaining commands from this `speedle-engine` directory. Keep ports 3306,
 6733 and 6734 free, or change the corresponding addresses in every command and
 configuration below.
 
@@ -225,7 +225,7 @@ Starting ADS still requires a reachable database.
 ## Pre-create the schema without runtime DDL privileges
 
 As an alternative to automatic table creation, run the repository's
-[schema.sql](https://github.com/teramoby/speedle-plus/blob/master/pkg/store/mysql/schema.sql)
+[schema.sql](https://github.com/teramoby/speedle-engine/blob/master/pkg/store/mysql/schema.sql)
 with a provisioning account before starting either service:
 
 <!-- mysql-step: schema -->

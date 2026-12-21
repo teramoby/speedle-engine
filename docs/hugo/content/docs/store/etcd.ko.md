@@ -19,8 +19,8 @@ Bash, Git, curl, Docker, 그리고 Go 1.26.0을 준비합니다. Docker를 시�
 
 <!-- etcd-step: build -->
 ```bash
-git clone --depth 1 https://github.com/teramoby/speedle-plus.git
-cd speedle-plus
+git clone --depth 1 https://github.com/teramoby/speedle-engine.git
+cd speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads
 ```

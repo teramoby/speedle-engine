@@ -50,7 +50,7 @@ printf '{}\n' > docs-policies.json
 
 ## 创建示例策略
 
-[测试文件](https://github.com/teramoby/speedle-plus/blob/master/website/tests/examples/diagnosis.json)允许 `user1` 对 `^/api/v1/example/.*$` 下的资源执行 `get`，但显式拒绝 `/api/v1/example/res1`。
+[测试文件](https://github.com/teramoby/speedle-engine/blob/master/website/tests/examples/diagnosis.json)允许 `user1` 对 `^/api/v1/example/.*$` 下的资源执行 `get`，但显式拒绝 `/api/v1/example/res1`。
 
 <!-- docs-check: diagnosis-fixture -->
 ```bash
