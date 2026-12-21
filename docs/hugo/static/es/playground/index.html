@@ -58,7 +58,7 @@
         <a href="/es/#about">Acerca de</a><a href="/es/#features">Características</a><a href="/es/integrations/">Integraciones</a>
         <a href="/es/quick-start/">Comenzar</a><a href="/es/docs/">Documentación</a><a href="/es/playground/" aria-current="page">Playground</a>
         <div class="languages"><button class="languages-button" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="languages-panel">Español<svg class="languages-chevron" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="languages-heading" aria-hidden="true">Idiomas</span><div class="languages-panel" id="languages-panel" role="group" aria-label="Idiomas"><a class="language-row" href="/playground/" lang="en" hreflang="en" >English</a><a class="language-row" href="/ja/playground/" lang="ja" hreflang="ja">日本語</a><a class="language-row" href="/ko/playground/" lang="ko" hreflang="ko">한국어</a><a class="language-row" href="/es/playground/" lang="es" hreflang="es" aria-current="page">Español</a><a class="language-row" href="/zh/playground/" lang="zh-CN" hreflang="zh-CN">中文</a></div></div>
-        <a class="nav-github" href="https://github.com/teramoby/speedle-plus">GitHub</a>
+        <a class="nav-github" href="https://github.com/teramoby/speedle-engine">GitHub</a>
       </nav>
     </div>
   </header>
@@ -106,7 +106,7 @@
     <details class="quick-reference"><summary><span><svg class="icon"><use href="#i-book"/></svg>¿Nuevo en SPDL?<span class="reference-teaser">Referencia rápida de un minuto</span></span><span class="expand-indicator">+</span></summary><div class="reference-grid"><div><h3>Escribir una política</h3><code>grant user alice read book</code><p>Use effect, el tipo de principal, el principal, la acción y el recurso. Cada línea es una sentencia. <code>deny</code> deniega el acceso de forma explícita.</p></div><div><h3>Añadir una condición</h3><code>grant user alice read book if clearance &gt;= 3</code><p>Añada un atributo y seleccione su tipo. Use varios valores para crear un array. Cargue el ejemplo de condiciones para probarlo.</p></div><div><h3>Leer el resultado</h3><p><strong class="allow-text">true</strong> — la solicitud está permitida.<br><strong class="deny-text">false</strong> — el acceso se deniega o no se aplica ninguna concesión.<br>Los errores de entrada y de ejecución se muestran aparte, nunca como false.</p><a href="/es/docs/spdl/" target="_blank" rel="noopener noreferrer">Documentación completa de SPDL ↗</a></div></div></details>
     <p class="sandbox-note"><strong>Entorno aislado del navegador</strong> Un servicio · hasta 500 sentencias · 256 KiB de entrada en total · plazo de evaluación de 5 segundos.<span>Las funciones personalizadas externas y la aserción de tokens no están admitidas. Introduzca identidades de prueba en Sujeto.</span></p>
 
-    <p class="engine-credit">Con tecnología de Speedle · Go + WebAssembly · <a href="/playground/ENGINE-NOTICE.txt">Avisos del motor y de la licencia</a> · <a href="https://github.com/teramoby/speedle-plus/tree/master/website/playground-engine">Instrucciones de código fuente y compilación</a></p>
+    <p class="engine-credit">Con tecnología de Speedle · Go + WebAssembly · <a href="/playground/ENGINE-NOTICE.txt">Avisos del motor y de la licencia</a> · <a href="https://github.com/teramoby/speedle-engine/tree/master/website/playground-engine">Instrucciones de código fuente y compilación</a></p>
     </div>
   </main>
   <footer class="site-footer">
@@ -117,7 +117,7 @@
         <nav class="social" aria-label="Enlaces comunitarios">
           <a href="mailto:contact@speedle.io" aria-label="Email contact@speedle.io" title="contact@speedle.io"><img src="/img/speedle/28.%20Mail.svg" width="40" height="40" alt=""></a>
           <a href="https://groups.google.com/forum/#!forum/speedle-users" aria-label="Google Groups" title="Google Groups — speedle-users"><img src="/img/speedle/Google-Groups.svg" width="24" height="24" alt=""></a>
-          <a href="https://github.com/teramoby/speedle-plus" aria-label="GitHub"><img src="/img/speedle/18.%20Github.svg" width="40" height="40" alt=""></a>
+          <a href="https://github.com/teramoby/speedle-engine" aria-label="GitHub"><img src="/img/speedle/18.%20Github.svg" width="40" height="40" alt=""></a>
           <a href="https://discord.gg/uaY2xVsbbT" aria-label="Discord"><img src="/img/speedle/Discord.svg" width="64" height="48" alt=""></a>
           <a href="https://x.com/teramoby" aria-label="X"><img src="/img/speedle/X.svg" alt=""></a>
         </nav>

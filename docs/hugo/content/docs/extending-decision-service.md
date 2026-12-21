@@ -83,6 +83,6 @@ local routes retain normal assertion. An evaluation error always clears
 `Allowed`, sets `Reason` to `ERROR_IN_EVALUATION`, and audits `evaluation_error`,
 even if the supplied fallback response claimed a grant.
 
-See the [test-only external store and gate](https://github.com/teramoby/speedle-plus/blob/master/pkg/ads/extensions_test.go)
-for REST/gRPC examples, the [store interfaces](https://github.com/teramoby/speedle-plus/tree/master/pkg/store)
+See the [test-only external store and gate](https://github.com/teramoby/speedle-engine/blob/master/pkg/ads/extensions_test.go)
+for REST/gRPC examples, the [store interfaces](https://github.com/teramoby/speedle-engine/tree/master/pkg/store)
 and [embedded deployment](/docs/deployment/embedded/).

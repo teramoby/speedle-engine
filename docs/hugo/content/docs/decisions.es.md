@@ -47,7 +47,7 @@ Ejecute los comandos restantes en una tercera terminal. PMS y ADS comparten el a
 
 ## Crear un conjunto reproducible de políticas
 
-El [archivo de prueba](https://github.com/teramoby/speedle-plus/blob/master/website/tests/examples/bookstore.json) asigna a Alan `role1` y `role2`; `role1` puede descargar `/books/HarryPotter`.
+El [archivo de prueba](https://github.com/teramoby/speedle-engine/blob/master/website/tests/examples/bookstore.json) asigna a Alan `role1` y `role2`; `role1` puede descargar `/books/HarryPotter`.
 
 <!-- docs-check: bookstore-fixture -->
 ```bash

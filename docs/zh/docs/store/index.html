@@ -58,7 +58,7 @@
         <a href="/zh/#about">关于</a><a href="/zh/#features">功能</a>
         <a href="/zh/quick-start/">快速入门</a><a href="/zh/docs/">文档</a><a href="/zh/playground/">策略实验室</a>
         <div class="languages"><button class="languages-button" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="languages-panel">中文<svg class="languages-chevron" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="languages-heading" aria-hidden="true">语言</span><div class="languages-panel" id="languages-panel" role="group" aria-label="语言"><a class="language-row" href="/docs/store/" lang="en" hreflang="en">English</a><a class="language-row" href="/ja/docs/store/" lang="ja" hreflang="ja">日本語</a><a class="language-row" href="/ko/docs/store/" lang="ko" hreflang="ko">한국어</a><a class="language-row" href="/es/docs/store/" lang="es" hreflang="es">Español</a><a class="language-row" href="/zh/docs/store/" lang="zh-CN" hreflang="zh-CN" aria-current="page">中文</a></div></div>
-        <a class="nav-github" href="https://github.com/teramoby/speedle-plus">GitHub</a>
+        <a class="nav-github" href="https://github.com/teramoby/speedle-engine">GitHub</a>
       </nav>
     </div>
   </header>
@@ -201,7 +201,7 @@
 
 <p>独立服务在 <code>pkg/store</code> 下注册 file、etcd、MongoDB、MySQL 实现。可用不代表具有相同的运维保证，部署前应分别审查后端认证、持久化、事务与 watch 行为。下方配置说明属性名称，本地示例不涉及启动 etcd/MongoDB 集群。</p>
 
-<p>完整后端实现 <a href="https://github.com/teramoby/speedle-plus/blob/master/api/pms/interface.go">pms.PolicyStoreManager</a>：服务、授权策略、角色策略、函数管理，以及快照读取与 watch/stop。ADS 接受较窄的只读/watch 接口 <code>PolicyStoreManagerADS</code>。实现新后端时应以实际接口为准，不能照搬历史文档中不完整的方法列表。</p>
+<p>完整后端实现 <a href="https://github.com/teramoby/speedle-engine/blob/master/api/pms/interface.go">pms.PolicyStoreManager</a>：服务、授权策略、角色策略、函数管理，以及快照读取与 watch/stop。ADS 接受较窄的只读/watch 接口 <code>PolicyStoreManagerADS</code>。实现新后端时应以实际接口为准，不能照搬历史文档中不完整的方法列表。</p>
 
 <p>逐步部署教程：<a href="/zh/docs/store/mysql/">MySQL 配置指南</a>、<a href="/zh/docs/store/etcd/">etcd 配置指南</a>与 <a href="/zh/docs/store/mongodb/">MongoDB 配置指南</a>。</p>
 
@@ -293,7 +293,7 @@ watch 未恢复时，成功读取数据不会重置故障或宽限期的截止�
 
 <p>一个数据库对应一个策略存储，使用五张固定名称的 InnoDB 表：<code>speedle_services</code>、<code>speedle_policies</code>、<code>speedle_role_policies</code>、<code>speedle_functions</code> 和 <code>speedle_store_meta</code>。复杂数组与 metadata 使用 JSON 字段。两张策略表通过外键关联服务，并随服务级联删除。服务名、函数名和策略 ID 区分大小写、保留尾部空格，最长 255 个 Unicode 字符；策略名称允许重复。</p>
 
-<p>默认启动时使用 <a href="https://github.com/teramoby/speedle-plus/blob/master/pkg/store/mysql/schema.sql">schema.sql</a> 创建缺失的表，不创建数据库，也不修改已有表结构。预建表部署时，先使用初始化账号对选定数据库执行同一份 SQL，再将 <code>MySQLInitSchema</code> 设置为 <code>false</code>。启动会检查结构版本、必要字段与 InnoDB 引擎；不支持的结构版本会导致启动失败，未来升级需要显式执行迁移。当前结构版本为 2；版本 1 数据库的一次性迁移见 <a href="/zh/docs/store/mysql/">MySQL 配置指南</a>。</p>
+<p>默认启动时使用 <a href="https://github.com/teramoby/speedle-engine/blob/master/pkg/store/mysql/schema.sql">schema.sql</a> 创建缺失的表，不创建数据库，也不修改已有表结构。预建表部署时，先使用初始化账号对选定数据库执行同一份 SQL，再将 <code>MySQLInitSchema</code> 设置为 <code>false</code>。启动会检查结构版本、必要字段与 InnoDB 引擎；不支持的结构版本会导致启动失败，未来升级需要显式执行迁移。当前结构版本为 2；版本 1 数据库的一次性迁移见 <a href="/zh/docs/store/mysql/">MySQL 配置指南</a>。</p>
 
 <p>初始化需要建表和写入初始数据的权限。预建表后，PMS 运行账号需要策略数据库上的 <code>SELECT</code>、<code>INSERT</code>、<code>UPDATE</code>、<code>DELETE</code> 权限；ADS 可使用独立的只读 <code>SELECT</code> 账号，并关闭自动建表。远程数据库连接通过驱动 DSN 配置 TLS。生产密码不要提交到配置仓库或写入命令行历史。</p>
 
@@ -307,7 +307,7 @@ watch 未恢复时，成功读取数据不会重置故障或宽限期的截止�
 
 <h2 id="实现并注册-builder">实现并注册 builder</h2>
 
-<p><a href="https://github.com/teramoby/speedle-plus/blob/master/pkg/store/store.go">store.StoreBuilder</a>提供 <code>NewStore(map[string]interface{}) (pms.PolicyStoreManager, error)</code> 与 <code>GetStoreParams() map[string]string</code>。后者把 flag 名称映射到配置属性名。在 <code>init()</code> 或调用 <code>store.NewStore</code> 之前注册唯一的存储类型，重复注册会报错。</p>
+<p><a href="https://github.com/teramoby/speedle-engine/blob/master/pkg/store/store.go">store.StoreBuilder</a>提供 <code>NewStore(map[string]interface{}) (pms.PolicyStoreManager, error)</code> 与 <code>GetStoreParams() map[string]string</code>。后者把 flag 名称映射到配置属性名。在 <code>init()</code> 或调用 <code>store.NewStore</code> 之前注册唯一的存储类型，重复注册会报错。</p>
 
 <p>以下完整示例复用文件后端，演示工厂接口与注册流程，并不声称实现了一个新数据库：</p>
 
@@ -391,7 +391,7 @@ watch 未恢复时，成功读取数据不会重置故障或宽限期的截止�
         <nav class="social" aria-label="社区链接">
           <a href="mailto:contact@speedle.io" aria-label="发送邮件至 contact@speedle.io" title="contact@speedle.io"><img src="/img/speedle/28.%20Mail.svg" width="40" height="40" alt=""></a>
           <a href="https://groups.google.com/forum/#!forum/speedle-users" aria-label="Google Groups 讨论组" title="Google Groups — speedle-users"><img src="/img/speedle/Google-Groups.svg" width="24" height="24" alt=""></a>
-          <a href="https://github.com/teramoby/speedle-plus" aria-label="GitHub"><img src="/img/speedle/18.%20Github.svg" width="40" height="40" alt=""></a>
+          <a href="https://github.com/teramoby/speedle-engine" aria-label="GitHub"><img src="/img/speedle/18.%20Github.svg" width="40" height="40" alt=""></a>
           <a href="https://discord.gg/uaY2xVsbbT" aria-label="Discord"><img src="/img/speedle/Discord.svg" width="64" height="48" alt=""></a>
           <a href="https://x.com/teramoby" aria-label="X"><img src="/img/speedle/X.svg" alt=""></a>
         </nav>

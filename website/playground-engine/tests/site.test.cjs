@@ -16,6 +16,7 @@ const renameProduct = html => html
   .replace('The original Speedle project continues as <strong>Speedle+</strong>, maintained by its founding members.','The original Speedle project continues here, maintained by its founding members.')
   .replace('Speedle+ carries the project forward under the Universal Permissive License.','Speedle continues to move forward under the Universal Permissive License.')
   .replace(/Speedle\+/g,'Speedle')
+  .replaceAll('https://github.com/teramoby/speedle-plus', 'https://github.com/teramoby/speedle-engine')
   // #204 moved the site's own canonical URLs to engine.speedle.io.
   .replace(/https:\/\/speedle\.io\//g,'https://engine.speedle.io/');
 const original = renameProduct(execFileSync('git',['show','5cccf4c4e50a2b0ab901a9fa65acc39074ed1068:docs/index.html'],{cwd:root,encoding:'utf8'}));
@@ -96,7 +97,9 @@ let chinesePages = 0;
     const route = '/' + path.relative(path.join(root, 'docs'), file).split(path.sep).join('/');
     const lang = routeLanguage(route);
     const html = fs.readFileSync(file, 'utf8');
+    assert.ok(!html.includes('https://github.com/teramoby/speedle-plus'), `Old GitHub repository URL in ${route}`);
     if (html.includes('<footer class="site-footer">')) {
+      assert.ok(html.includes('href="https://github.com/teramoby/speedle-engine" aria-label="GitHub"'), `GitHub footer link in ${route}`);
       assert.ok(html.includes(footerLegal(lang)), `Separate license and approved copyright lines in ${route}`);
       assert.ok(!html.includes('footer-sep'), `No legal-line joiner in ${route}`);
     }
@@ -124,8 +127,8 @@ const statusBar = /    <div class="status">\n      <div class="wrap status-inner
 for (const [name, release, link] of [
   // The status bar pairs the current release with the current source
   // requirement; the published release keeps its own toolchain requirement.
-  ['docs/index.html', '<span>v1.9.0 · Source Go 1.26.0+ · six SDKs · Playground runs in your browser</span>', '<a class="text-link" href="https://github.com/teramoby/speedle-plus/releases/tag/v1.9.0">Release notes</a>'],
-  ['docs/zh/index.html', '<span>v1.9.0 · 源码 Go 1.26.0+ · 六种 SDK · Playground 在浏览器中运行</span>', '<a class="text-link" href="https://github.com/teramoby/speedle-plus/releases/tag/v1.9.0">发行说明</a>'],
+  ['docs/index.html', '<span>v1.9.0 · Source Go 1.26.0+ · six SDKs · Playground runs in your browser</span>', '<a class="text-link" href="https://github.com/teramoby/speedle-engine/releases/tag/v1.9.0">Release notes</a>'],
+  ['docs/zh/index.html', '<span>v1.9.0 · 源码 Go 1.26.0+ · 六种 SDK · Playground 在浏览器中运行</span>', '<a class="text-link" href="https://github.com/teramoby/speedle-engine/releases/tag/v1.9.0">发行说明</a>'],
 ]) {
   const bar = read(name).match(statusBar)?.[0];
   assert.ok(bar && bar.includes(release) && bar.includes(link), `Release status bar in ${name}`);

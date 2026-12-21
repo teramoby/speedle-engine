@@ -161,4 +161,4 @@ Cloud 返回错误时，命令以非零状态退出。遇到 `401` 请检查 API
 
 ## 其他管理接口
 
-[PMS REST API](/docs/api/management_api/)使用 JSON，返回包含字符串 ID 的扁平策略对象。Go 应用可直接使用 [PMS 接口](https://github.com/teramoby/speedle-plus/tree/master/api/pms)，gRPC 客户端使用[公开的 PMS proto](/protobuf/pms.proto)。管理操作必须配置[传输安全与调用方访问控制](/docs/security/)。
+[PMS REST API](/docs/api/management_api/)使用 JSON，返回包含字符串 ID 的扁平策略对象。Go 应用可直接使用 [PMS 接口](https://github.com/teramoby/speedle-engine/tree/master/api/pms)，gRPC 客户端使用[公开的 PMS proto](/protobuf/pms.proto)。管理操作必须配置[传输安全与调用方访问控制](/docs/security/)。

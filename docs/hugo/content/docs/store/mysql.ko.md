@@ -19,13 +19,13 @@ Git, Bash, curl, Docker 및 지원되는 Go 툴체인(Go 1.26.0)을 설치합니
 
 <!-- mysql-step: build -->
 ```bash
-git clone --depth 1 https://github.com/teramoby/speedle-plus.git
-cd speedle-plus
+git clone --depth 1 https://github.com/teramoby/speedle-engine.git
+cd speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads
 ```
 
-나머지 명령은 이 `speedle-plus` 디렉터리에서 실행합니다. 포트 3306, 6733, 6734를 비워 두거나 아래의 모든 명령 및 구성에서 해당 주소를 변경하십시오.
+나머지 명령은 이 `speedle-engine` 디렉터리에서 실행합니다. 포트 3306, 6733, 6734를 비워 두거나 아래의 모든 명령 및 구성에서 해당 주소를 변경하십시오.
 
 ## 2. MySQL 8.4 시작
 
@@ -175,7 +175,7 @@ curl -fsS -X POST http://127.0.0.1:6733/policy-mgmt/v1/service/s1/policy \
 
 ## 런타임 DDL 권한 없이 스키마 사전 생성
 
-자동 테이블 생성의 대안으로 서비스를 시작하기 전에 프로비저닝 계정을 사용하여 저장소의 [schema.sql](https://github.com/teramoby/speedle-plus/blob/master/pkg/store/mysql/schema.sql)을 실행합니다:
+자동 테이블 생성의 대안으로 서비스를 시작하기 전에 프로비저닝 계정을 사용하여 저장소의 [schema.sql](https://github.com/teramoby/speedle-engine/blob/master/pkg/store/mysql/schema.sql)을 실행합니다:
 
 <!-- mysql-step: schema -->
 ```bash

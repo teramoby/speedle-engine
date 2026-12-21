@@ -19,13 +19,13 @@ Instale Git, Bash, curl, Docker y una versión compatible de Go (Go 1.26.0). Doc
 
 <!-- mysql-step: build -->
 ```bash
-git clone --depth 1 https://github.com/teramoby/speedle-plus.git
-cd speedle-plus
+git clone --depth 1 https://github.com/teramoby/speedle-engine.git
+cd speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads
 ```
 
-Ejecute los comandos restantes desde este directorio `speedle-plus`. Mantenga libres los puertos 3306, 6733 y 6734, o modifique las direcciones correspondientes en cada comando y archivo de configuración a continuación.
+Ejecute los comandos restantes desde este directorio `speedle-engine`. Mantenga libres los puertos 3306, 6733 y 6734, o modifique las direcciones correspondientes en cada comando y archivo de configuración a continuación.
 
 ## 2. Iniciar MySQL 8.4
 
@@ -192,7 +192,7 @@ Los cambios de políticas deben realizarse a través de PMS o de la interfaz de 
 
 ## Crear previamente el esquema sin privilegios DDL en tiempo de ejecución
 
-Como alternativa a la creación automática de tablas, ejecute el script [schema.sql](https://github.com/teramoby/speedle-plus/blob/master/pkg/store/mysql/schema.sql) del repositorio con una cuenta de aprovisionamiento antes de iniciar cualquiera de los servicios:
+Como alternativa a la creación automática de tablas, ejecute el script [schema.sql](https://github.com/teramoby/speedle-engine/blob/master/pkg/store/mysql/schema.sql) del repositorio con una cuenta de aprovisionamiento antes de iniciar cualquiera de los servicios:
 
 <!-- mysql-step: schema -->
 ```bash

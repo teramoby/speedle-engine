@@ -66,7 +66,7 @@ Run the remaining commands in a third terminal. PMS and ADS share the file; watc
 
 ## Load the test policies
 
-The [fixture](https://github.com/teramoby/speedle-plus/blob/master/website/tests/examples/idd.json) grants `read` to GitHub's `user1`, `write` to Google's `user1`, and `rent` to `user1` from any domain. The lowercase domain values are demonstration namespaces.
+The [fixture](https://github.com/teramoby/speedle-engine/blob/master/website/tests/examples/idd.json) grants `read` to GitHub's `user1`, `write` to Google's `user1`, and `rent` to `user1` from any domain. The lowercase domain values are demonstration namespaces.
 
 > **Note:** The files under `website/tests/examples/` used on this page come from a clone of the repository (Route B of the [Quick Start](/quick-start/)); `go install` does not include them.
 

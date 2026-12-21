@@ -48,7 +48,7 @@ Run the remaining commands in a third terminal. PMS and ADS share the file; watc
 
 ## Create a reproducible policy set
 
-The [fixture](https://github.com/teramoby/speedle-plus/blob/master/website/tests/examples/bookstore.json) assigns Alan `role1` and `role2`; `role1` may download `/books/HarryPotter`.
+The [fixture](https://github.com/teramoby/speedle-engine/blob/master/website/tests/examples/bookstore.json) assigns Alan `role1` and `role2`; `role1` may download `/books/HarryPotter`.
 
 <!-- docs-check: bookstore-fixture -->
 ```bash

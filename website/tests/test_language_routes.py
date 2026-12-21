@@ -23,7 +23,7 @@ class LanguageRoutes(unittest.TestCase):
                 target = "/" if prefix else "/zh/"
                 self.write(route, f'<html><nav class="nav-links"><a href="{target}" hreflang="{other}">Language</a></nav>'
                            '<a href="/docs/store/?source=guide&amp;n=1#section">Document</a>'
-                           '<a href="https://github.com/teramoby/speedle-plus">External</a>'
+                           '<a href="https://github.com/teramoby/speedle-engine">External</a>'
                            '<a href="/policy.proto">Download</a><a href="#local">Local</a>'
                            '<div id="local">Body and code stay unchanged.</div></html>')
         (self.root / "policy.proto").write_text("syntax = 'proto3';")
@@ -44,7 +44,7 @@ class LanguageRoutes(unittest.TestCase):
         self.assertIn('href="/zh/docs/store/?source=guide&amp;n=1#section"', text)
         self.assertIn('href="/policy.proto"', text)
         self.assertIn('href="#local"', text)
-        self.assertIn('href="https://github.com/teramoby/speedle-plus"', text)
+        self.assertIn('href="https://github.com/teramoby/speedle-engine"', text)
         self.assertIn('Body and code stay unchanged.', text)
 
     def test_pagination_switch_does_not_return_to_the_first_page(self):

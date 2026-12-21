@@ -210,7 +210,8 @@ def stop(process):
 
 def check_latest_install_version(module, version, env):
     """Fail when the version pinned in both guides is not the highest release tag."""
-    repository = "https://" + "/".join(module.split("/")[:3]) + ".git"
+    # The GitHub repository was renamed independently of the Go module.
+    repository = "https://github.com/teramoby/speedle-engine.git"
     def list_tags():
         return run(["git", "ls-remote", "--tags", repository, "refs/tags/v*"], ROOT, env, timeout=120)
     listing = run_with_retry(list_tags)
@@ -280,8 +281,8 @@ def verify(locale, toolchain, env):
             assert f"go version {toolchain} " in version, version
         print(f"{locale}: {version}; runner={os.environ.get('RUNNER_NAME', 'local')}", flush=True)
         build = dict(steps)["build"].splitlines()
-        assert build[:2] == ["git clone --depth 1 https://github.com/teramoby/speedle-plus.git", "cd speedle-plus"], source
-        checkout = work / "speedle-plus"
+        assert build[:2] == ["git clone --depth 1 https://github.com/teramoby/speedle-engine.git", "cd speedle-engine"], source
+        checkout = work / "speedle-engine"
 
         def reset_checkout():
             # A failed attempt can leave a partial checkout behind, which would

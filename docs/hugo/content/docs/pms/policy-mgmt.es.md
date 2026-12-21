@@ -158,4 +158,4 @@ Los errores de Cloud generan un código de salida distinto de cero. Compruebe la
 
 ## Otras interfaces
 
-La [API REST de PMS](/es/docs/api/management_api/) utiliza JSON y devuelve objetos planos de política con IDs en formato de cadena. Las aplicaciones en Go pueden llamar a las [interfaces de PMS](https://github.com/teramoby/speedle-plus/tree/master/api/pms) directamente; los clientes gRPC utilizan el [proto publicado de PMS](/protobuf/pms.proto). Aplique [controles de acceso al transporte y al emisor](/es/docs/security/) para las operaciones administrativas.
+La [API REST de PMS](/es/docs/api/management_api/) utiliza JSON y devuelve objetos planos de política con IDs en formato de cadena. Las aplicaciones en Go pueden llamar a las [interfaces de PMS](https://github.com/teramoby/speedle-engine/tree/master/api/pms) directamente; los clientes gRPC utilizan el [proto publicado de PMS](/protobuf/pms.proto). Aplique [controles de acceso al transporte y al emisor](/es/docs/security/) para las operaciones administrativas.

@@ -27,8 +27,8 @@ Linux または macOS 上で、Go 1.26.0（または同じリリースブラン�
 
 <!-- deployment-check: source-build -->
 ```bash
-git clone --depth 1 https://github.com/teramoby/speedle-plus.git
-cd speedle-plus
+git clone --depth 1 https://github.com/teramoby/speedle-engine.git
+cd speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads
 ```
@@ -51,7 +51,7 @@ PMS を実行したままにし、同じチェックアウトの別のターミ�
 
 ## リリースバイナリとコンテナイメージ
 
-リリースワークフローによって公開される各リリースには、macOS および Linux（amd64、arm64）向けの事前ビルド済み `spctl`、`speedle-pms`、`speedle-ads` バイナリ（ファイル名 `<コマンド>_<OS>_<アーキテクチャ>`）と `checksums.txt` ファイルが添付されます。[Releases ページ](https://github.com/teramoby/speedle-plus/releases) からダウンロードし、実行前にダウンロードした各ファイルの SHA-256 チェックサムを検証してください。チェックサムファイルは同じリリースに添付されているため、リリースの真正性確認ではなく、ダウンロードの不完全性や破損の検出を目的としています。バイナリとコンテナイメージはリリースワークフローによって生成されるため、ワークフローが追加された後の最初のリリースから利用可能です。
+リリースワークフローによって公開される各リリースには、macOS および Linux（amd64、arm64）向けの事前ビルド済み `spctl`、`speedle-pms`、`speedle-ads` バイナリ（ファイル名 `<コマンド>_<OS>_<アーキテクチャ>`）と `checksums.txt` ファイルが添付されます。[Releases ページ](https://github.com/teramoby/speedle-engine/releases) からダウンロードし、実行前にダウンロードした各ファイルの SHA-256 チェックサムを検証してください。チェックサムファイルは同じリリースに添付されているため、リリースの真正性確認ではなく、ダウンロードの不完全性や破損の検出を目的としています。バイナリとコンテナイメージはリリースワークフローによって生成されるため、ワークフローが追加された後の最初のリリースから利用可能です。
 
 リリースワークフローは、Linux amd64 および arm64 向けの 1 つのマルチアーキテクチャコンテナイメージも公開します。このイメージには `speedle-pms`、`speedle-ads`、`spctl` が含まれ、最初の引数で起動するプログラムを選択します:
 

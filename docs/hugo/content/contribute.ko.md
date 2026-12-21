@@ -15,7 +15,7 @@ Speedle 커뮤니티에 오신 것을 환영합니다. 사용, 홍보, 코드 �
 
 ## 홍보
 
-Speedle이 마음에 드신다면 [GitHub 프로젝트 페이지](https://github.com/teramoby/speedle-plus)에서 스타를 누르고 동료나 친구에게 추천해 주세요. 성공 사례 공유도 환영합니다.
+Speedle이 마음에 드신다면 [GitHub 프로젝트 페이지](https://github.com/teramoby/speedle-engine)에서 스타를 누르고 동료나 친구에게 추천해 주세요. 성공 사례 공유도 환영합니다.
 
 <a id="토론과커뮤니티"></a>
 ## 토론 및 커뮤니티
@@ -27,7 +27,7 @@ Speedle이 마음에 드신다면 [GitHub 프로젝트 페이지](https://github
 <a id="이슈"></a>
 ## 문제 보고
 
-버그나 기능 개선 제안이 있는 경우 [GitHub issue](https://github.com/teramoby/speedle-plus/issues)를 등록해 주세요.
+버그나 기능 개선 제안이 있는 경우 [GitHub issue](https://github.com/teramoby/speedle-engine/issues)를 등록해 주세요.
 
 가능한 한 다음 내용을 포함해 주시기 바랍니다:
 
@@ -43,7 +43,7 @@ Speedle에 대한 기여는 Universal Permissive License 1.0 (UPL-1.0)에 따라
 
 코드 기여 절차:
 
-1. `git commit -s`로 각 커밋에 서명([DCO](https://github.com/teramoby/speedle-plus/blob/master/DCO) 및 [UPL-1.0 LICENSE](https://github.com/teramoby/speedle-plus/blob/master/LICENSE) 참조)
+1. `git commit -s`로 각 커밋에 서명([DCO](https://github.com/teramoby/speedle-engine/blob/master/DCO) 및 [UPL-1.0 LICENSE](https://github.com/teramoby/speedle-engine/blob/master/LICENSE) 참조)
 2. 리포지토리 포크
 3. 기존 이슈 해결 또는 이슈 생성 후 해결
 4. 이슈를 해결하는 Pull Request 생성

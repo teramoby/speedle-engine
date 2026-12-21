@@ -58,7 +58,7 @@
         <a href="/zh/#about">关于</a><a href="/zh/#features">功能</a><a href="/zh/integrations/">集成</a>
         <a href="/zh/quick-start/">快速入门</a><a href="/zh/docs/">文档</a><a href="/zh/playground/" aria-current="page">策略实验室</a>
         <div class="languages"><button class="languages-button" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="languages-panel">中文<svg class="languages-chevron" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="languages-heading" aria-hidden="true">语言</span><div class="languages-panel" id="languages-panel" role="group" aria-label="语言"><a class="language-row" href="/playground/" lang="en" hreflang="en">English</a><a class="language-row" href="/ja/playground/" lang="ja" hreflang="ja">日本語</a><a class="language-row" href="/ko/playground/" lang="ko" hreflang="ko">한국어</a><a class="language-row" href="/es/playground/" lang="es" hreflang="es">Español</a><a class="language-row" href="/zh/playground/" lang="zh-CN" hreflang="zh-CN" aria-current="page">中文</a></div></div>
-        <a class="nav-github" href="https://github.com/teramoby/speedle-plus">GitHub</a>
+        <a class="nav-github" href="https://github.com/teramoby/speedle-engine">GitHub</a>
       </nav>
     </div>
   </header>
@@ -106,7 +106,7 @@
     <details class="quick-reference"><summary><span><svg class="icon"><use href="#i-book"/></svg>刚开始使用 SPDL？<span class="reference-teaser">一分钟快速参考</span></span><span class="expand-indicator">+</span></summary><div class="reference-grid"><div><h3>编写策略</h3><code>grant user alice read book</code><p>依次填写允许或拒绝、身份类型、身份、操作和资源。每行是一条语句； <code>deny</code> 明确拒绝访问。</p></div><div><h3>添加条件</h3><code>grant user alice read book if clearance &gt;= 3</code><p>添加属性并选择类型，需要数组时添加多个值。加载“条件表达式”示例即可尝试。</p></div><div><h3>查看结果</h3><p><strong class="allow-text">true</strong> — 允许当前请求。<br><strong class="deny-text">false</strong> — 命中拒绝策略，或没有匹配的授权策略。<br>输入或执行出错时会单独提示，不会把错误当成 false 结果。</p><a href="/zh/docs/spdl/" target="_blank" rel="noopener noreferrer">完整 SPDL 文档 ↗</a></div></div></details>
     <p class="sandbox-note"><strong>浏览器沙箱</strong> 单个服务 · 最多 500 条语句 · 输入总量 256 KiB · 评估时限 5 秒。<span>不支持外部自定义函数和令牌断言。请在“主体”下填写测试身份。</span></p>
 
-    <p class="engine-credit">由 Speedle 驱动 · Go + WebAssembly · <a href="/playground/ENGINE-NOTICE.txt">引擎和许可证声明</a> · <a href="https://github.com/teramoby/speedle-plus/tree/master/website/playground-engine">源码和构建说明</a></p>
+    <p class="engine-credit">由 Speedle 驱动 · Go + WebAssembly · <a href="/playground/ENGINE-NOTICE.txt">引擎和许可证声明</a> · <a href="https://github.com/teramoby/speedle-engine/tree/master/website/playground-engine">源码和构建说明</a></p>
     </div>
   </main>
   <footer class="site-footer">
@@ -117,7 +117,7 @@
         <nav class="social" aria-label="社区链接">
           <a href="mailto:contact@speedle.io" aria-label="发送邮件至 contact@speedle.io" title="contact@speedle.io"><img src="/img/speedle/28.%20Mail.svg" width="40" height="40" alt=""></a>
           <a href="https://groups.google.com/forum/#!forum/speedle-users" aria-label="Google Groups 讨论组" title="Google Groups — speedle-users"><img src="/img/speedle/Google-Groups.svg" width="24" height="24" alt=""></a>
-          <a href="https://github.com/teramoby/speedle-plus" aria-label="GitHub"><img src="/img/speedle/18.%20Github.svg" width="40" height="40" alt=""></a>
+          <a href="https://github.com/teramoby/speedle-engine" aria-label="GitHub"><img src="/img/speedle/18.%20Github.svg" width="40" height="40" alt=""></a>
           <a href="https://discord.gg/uaY2xVsbbT" aria-label="Discord"><img src="/img/speedle/Discord.svg" width="64" height="48" alt=""></a>
           <a href="https://x.com/teramoby" aria-label="X"><img src="/img/speedle/X.svg" alt=""></a>
         </nav>

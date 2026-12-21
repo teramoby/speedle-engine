@@ -23,4 +23,4 @@ bref = "独自のポリシーストアやサービスアダプターを使用し
 
 キャンセル時は先に gRPC を停止し、HTTP に五秒の猶予を与えてから接続を閉じます。`ads.WithShutdownTimeout(d)` で正の猶予期間を指定できます。独自ハンドラーとゲートはリクエストコンテキストのキャンセルに従ってください。両プロトコルはローカルのトークン検証前に経路を選択し、後備側は元のトークンと主体の認証を担当します。ローカル経路の検証は維持されます。評価エラーでは、応答が許可を主張しても `Allowed` を false、`Reason` を `ERROR_IN_EVALUATION` にし、`evaluation_error` を監査に記録します。
 
-[テスト専用ストアとゲート](https://github.com/teramoby/speedle-plus/blob/master/pkg/ads/extensions_test.go)、[ストアインターフェース](https://github.com/teramoby/speedle-plus/tree/master/pkg/store)、[組み込みデプロイ](/ja/docs/deployment/embedded/)を参照してください。
+[テスト専用ストアとゲート](https://github.com/teramoby/speedle-engine/blob/master/pkg/ads/extensions_test.go)、[ストアインターフェース](https://github.com/teramoby/speedle-engine/tree/master/pkg/store)、[組み込みデプロイ](/ja/docs/deployment/embedded/)を参照してください。

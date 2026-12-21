@@ -14,7 +14,7 @@ Welcome to Speedle community! We are very excited about your participation and t
 
 ## Promotion
 
-Star [the project at Github](https://github.com/teramoby/speedle-plus), recommend to your colleagues or friends if you like. You also can share your success stories with us.
+Star [the project at Github](https://github.com/teramoby/speedle-engine), recommend to your colleagues or friends if you like. You also can share your success stories with us.
 
 All the above will be highly appreciated.
 
@@ -27,7 +27,7 @@ Join us at [speedle-users](https://groups.google.com/forum/#!forum/speedle-users
 
 ## Issues
 
-File a [GitHub issue](https://github.com/teramoby/speedle-plus/issues) for any bug or enhancement.
+File a [GitHub issue](https://github.com/teramoby/speedle-engine/issues) for any bug or enhancement.
 
 Please include:
 
@@ -42,7 +42,7 @@ Contributions to Speedle are made under the Universal Permissive License 1.0 (UP
 
 Go through the process below to contribute the codes:
 
-0. Sign off each commit with `git commit -s` (see [DCO](https://github.com/teramoby/speedle-plus/blob/master/DCO) and [UPL-1.0 LICENSE](https://github.com/teramoby/speedle-plus/blob/master/LICENSE))
+0. Sign off each commit with `git commit -s` (see [DCO](https://github.com/teramoby/speedle-engine/blob/master/DCO) and [UPL-1.0 LICENSE](https://github.com/teramoby/speedle-engine/blob/master/LICENSE))
 1. Fork the repo
 1. Fix an issue or create an issue and fix it
 1. Create a Pull Request that fixes the issue

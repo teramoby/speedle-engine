@@ -50,7 +50,7 @@ Run the remaining commands in a third terminal. PMS and ADS share the file; watc
 
 ## Create the example policies
 
-The [fixture](https://github.com/teramoby/speedle-plus/blob/master/website/tests/examples/diagnosis.json) grants `get` under `^/api/v1/example/.*$` but explicitly denies `/api/v1/example/res1` for `user1`.
+The [fixture](https://github.com/teramoby/speedle-engine/blob/master/website/tests/examples/diagnosis.json) grants `get` under `^/api/v1/example/.*$` but explicitly denies `/api/v1/example/res1` for `user1`.
 
 <!-- docs-check: diagnosis-fixture -->
 ```bash

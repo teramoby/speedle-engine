@@ -4,7 +4,7 @@ This playground compiles the actual, unmodified Speedle Go parser and evaluation
 library to WebAssembly. It is not a JavaScript reimplementation or production
 policy enforcement point.
 
-Upstream: https://github.com/teramoby/speedle-plus
+Upstream: https://github.com/teramoby/speedle-engine
 Revision: 7d2f08e5fd25a58c6e62983c4a9ac2797048a18c
 Toolchain: Go 1.27.4 (GOOS=js, GOARCH=wasm)
 Documentation: https://engine.speedle.io/docs/spdl/

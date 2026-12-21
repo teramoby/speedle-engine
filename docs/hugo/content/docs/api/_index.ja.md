@@ -33,7 +33,7 @@ Java、Python、Go、.NET、Rust、Node.js/TypeScript 向けのクライアン�
 
 ## 組み込み Go API
 
-- [ポリシー管理インターフェース](https://github.com/teramoby/speedle-plus/tree/master/api/pms)
-- [認可決定インターフェース](https://github.com/teramoby/speedle-plus/tree/master/api/ads)
+- [ポリシー管理インターフェース](https://github.com/teramoby/speedle-engine/tree/master/api/pms)
+- [認可決定インターフェース](https://github.com/teramoby/speedle-engine/tree/master/api/ads)
 
 完全なアプリケーションとリソースのライフサイクルの例については、[組み込みモード](/ja/docs/deployment/embedded/) を参照してください。

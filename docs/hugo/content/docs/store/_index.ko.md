@@ -17,7 +17,7 @@ lastmod = 2026-11-17T10:00:00+08:00
 
 독립 실행형 바이너리는 `pkg/store` 아래에 파일, etcd, MongoDB, MySQL 구현을 등록합니다. 사용 가능하다고 해서 동일한 운영상의 보장을 의미하는 것은 아닙니다. 배포하기 전에 백엔드의 인증, 영속성, 트랜잭션 및 감시(watch) 동작을 개별적으로 검토하십시오. 아래 구성 예제는 속성 이름을 설명하기 위한 것이며, 로컬 예제에서 etcd/MongoDB 클러스터를 실행하는 것은 범위에 포함되지 않습니다.
 
-완전한 백엔드는 [pms.PolicyStoreManager](https://github.com/teramoby/speedle-plus/blob/master/api/pms/interface.go)를 구현합니다(서비스, 인가 정책, 역할 정책, 함수 관리 및 스냅샷 읽기와 watch/stop). ADS는 더 제한적인 읽기/감시 인터페이스인 `PolicyStoreManagerADS`를 수락합니다. 새 백엔드를 구현할 때는 과거 문서의 불완전한 메서드 목록을 복사하지 말고 실제 인터페이스를 확인하십시오.
+완전한 백엔드는 [pms.PolicyStoreManager](https://github.com/teramoby/speedle-engine/blob/master/api/pms/interface.go)를 구현합니다(서비스, 인가 정책, 역할 정책, 함수 관리 및 스냅샷 읽기와 watch/stop). ADS는 더 제한적인 읽기/감시 인터페이스인 `PolicyStoreManagerADS`를 수락합니다. 새 백엔드를 구현할 때는 과거 문서의 불완전한 메서드 목록을 복사하지 말고 실제 인터페이스를 확인하십시오.
 
 단계별 배포 가이드: [MySQL 설정 가이드](/docs/store/mysql/), [etcd 설정 가이드](/docs/store/etcd/), [MongoDB 설정 가이드](/docs/store/mongodb/).
 
@@ -42,7 +42,7 @@ lastmod = 2026-11-17T10:00:00+08:00
 
 ## 빌더 구현 및 등록
 
-[store.StoreBuilder](https://github.com/teramoby/speedle-plus/blob/master/pkg/store/store.go)는 `NewStore(map[string]interface{}) (pms.PolicyStoreManager, error)` 및 `GetStoreParams() map[string]string`을 제공합니다. 후자는 플래그 이름을 구성 속성 이름에 매핑합니다. `init()` 내부 또는 `store.NewStore`를 호출하기 전에 고유한 저장소 유형을 등록하십시오. 중복 등록은 오류가 발생합니다.
+[store.StoreBuilder](https://github.com/teramoby/speedle-engine/blob/master/pkg/store/store.go)는 `NewStore(map[string]interface{}) (pms.PolicyStoreManager, error)` 및 `GetStoreParams() map[string]string`을 제공합니다. 후자는 플래그 이름을 구성 속성 이름에 매핑합니다. `init()` 내부 또는 `store.NewStore`를 호출하기 전에 고유한 저장소 유형을 등록하십시오. 중복 등록은 오류가 발생합니다.
 
 이 완전한 예제는 팩토리 계약을 입증하기 위해 기존 파일 백엔드에 위임합니다. 새로운 데이터베이스를 완전히 구현한 것은 아닙니다:
 

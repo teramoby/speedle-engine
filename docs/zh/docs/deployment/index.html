@@ -58,7 +58,7 @@
         <a href="/zh/#about">关于</a><a href="/zh/#features">功能</a>
         <a href="/zh/quick-start/">快速入门</a><a href="/zh/docs/">文档</a><a href="/zh/playground/">策略实验室</a>
         <div class="languages"><button class="languages-button" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="languages-panel">中文<svg class="languages-chevron" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="languages-heading" aria-hidden="true">语言</span><div class="languages-panel" id="languages-panel" role="group" aria-label="语言"><a class="language-row" href="/docs/deployment/" lang="en" hreflang="en">English</a><a class="language-row" href="/ja/docs/deployment/" lang="ja" hreflang="ja">日本語</a><a class="language-row" href="/ko/docs/deployment/" lang="ko" hreflang="ko">한국어</a><a class="language-row" href="/es/docs/deployment/" lang="es" hreflang="es">Español</a><a class="language-row" href="/zh/docs/deployment/" lang="zh-CN" hreflang="zh-CN" aria-current="page">中文</a></div></div>
-        <a class="nav-github" href="https://github.com/teramoby/speedle-plus">GitHub</a>
+        <a class="nav-github" href="https://github.com/teramoby/speedle-engine">GitHub</a>
       </nav>
     </div>
   </header>
@@ -201,8 +201,8 @@
 <p>在 Linux 或 macOS 上准备 Go 1.26.0（也可使用同一大版本的更新补丁版本）（推荐 Go 1.26.0）、Git 和命令行 shell。使用 Go modules，源码可放在任意可写目录，无需手工配置 <code>GOROOT</code>、<code>GOPATH</code>、<code>dep</code> 或 GOPATH 源码路径。</p>
 
 <!-- deployment-check: source-build -->
-<div class="highlight"><pre style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4"><code class="language-bash" data-lang="bash">git clone --depth <span style="color:#bd93f9">1</span> https://github.com/teramoby/speedle-plus.git
-<span style="color:#8be9fd;font-style:italic">cd</span> speedle-plus
+<div class="highlight"><pre style="color:#f8f8f2;background-color:#282a36;-moz-tab-size:4;-o-tab-size:4;tab-size:4"><code class="language-bash" data-lang="bash">git clone --depth <span style="color:#bd93f9">1</span> https://github.com/teramoby/speedle-engine.git
+<span style="color:#8be9fd;font-style:italic">cd</span> speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads</code></pre></div>
 <p>生成的可执行文件为 <code>bin/spctl</code>、<code>bin/speedle-pms</code> 和 <code>bin/speedle-ads</code>。从源码根目录运行下面的本地示例，两个服务共享同一策略文件：</p>
@@ -217,7 +217,7 @@ go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads</code></pre><
 
 <h2 id="发布二进制与容器映像">发布二进制与容器映像</h2>
 
-<p>发布流程生成的每个发布版本都会附带适用于 macOS 和 Linux（amd64、arm64）的 <code>spctl</code>、<code>speedle-pms</code> 和 <code>speedle-ads</code> 预编译二进制，文件名格式为 <code>&lt;命令&gt;_&lt;系统&gt;_&lt;架构&gt;</code>，并附带 <code>checksums.txt</code>。请从 <a href="https://github.com/teramoby/speedle-plus/releases">Releases 页面</a>下载，运行前先用 SHA-256 校验和核对每个文件；校验和文件与二进制位于同一发布版本中，只能用于发现下载不完整或文件损坏，不能验证发布内容是否遭到篡改。二进制和容器映像都由发布流程生成，因此从该流程加入后的第一个发布版本开始提供。</p>
+<p>发布流程生成的每个发布版本都会附带适用于 macOS 和 Linux（amd64、arm64）的 <code>spctl</code>、<code>speedle-pms</code> 和 <code>speedle-ads</code> 预编译二进制，文件名格式为 <code>&lt;命令&gt;_&lt;系统&gt;_&lt;架构&gt;</code>，并附带 <code>checksums.txt</code>。请从 <a href="https://github.com/teramoby/speedle-engine/releases">Releases 页面</a>下载，运行前先用 SHA-256 校验和核对每个文件；校验和文件与二进制位于同一发布版本中，只能用于发现下载不完整或文件损坏，不能验证发布内容是否遭到篡改。二进制和容器映像都由发布流程生成，因此从该流程加入后的第一个发布版本开始提供。</p>
 
 <p>发布流程还会发布一个面向 Linux amd64 和 arm64 的多架构容器映像。其中包含 <code>speedle-pms</code>、<code>speedle-ads</code> 和 <code>spctl</code>，第一个参数决定启动哪个程序：</p>
 
@@ -338,7 +338,7 @@ kubectl port-forward service/speedle-dev <span style="color:#bd93f9">6733</span>
         <nav class="social" aria-label="社区链接">
           <a href="mailto:contact@speedle.io" aria-label="发送邮件至 contact@speedle.io" title="contact@speedle.io"><img src="/img/speedle/28.%20Mail.svg" width="40" height="40" alt=""></a>
           <a href="https://groups.google.com/forum/#!forum/speedle-users" aria-label="Google Groups 讨论组" title="Google Groups — speedle-users"><img src="/img/speedle/Google-Groups.svg" width="24" height="24" alt=""></a>
-          <a href="https://github.com/teramoby/speedle-plus" aria-label="GitHub"><img src="/img/speedle/18.%20Github.svg" width="40" height="40" alt=""></a>
+          <a href="https://github.com/teramoby/speedle-engine" aria-label="GitHub"><img src="/img/speedle/18.%20Github.svg" width="40" height="40" alt=""></a>
           <a href="https://discord.gg/uaY2xVsbbT" aria-label="Discord"><img src="/img/speedle/Discord.svg" width="64" height="48" alt=""></a>
           <a href="https://x.com/teramoby" aria-label="X"><img src="/img/speedle/X.svg" alt=""></a>
         </nav>

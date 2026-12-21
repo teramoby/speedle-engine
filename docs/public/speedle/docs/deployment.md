@@ -184,7 +184,7 @@ make image
 
 ##### Create the Dev Mode Kubernetes Deployment
 
-This is a sample YAML file to deploy both speedle-pms and speedle-ads in one kubernetes deployment. This file can be found from GIT repo: https://github.com/teramoby/speedle-plus/blob/master/deployment/k8s/speedle-dev.yaml
+This is a sample YAML file to deploy both speedle-pms and speedle-ads in one kubernetes deployment. This file can be found from GIT repo: https://github.com/teramoby/speedle-engine/blob/master/deployment/k8s/speedle-dev.yaml
 
 ```yaml
 kind: Service
@@ -274,7 +274,7 @@ speedle   ClusterIP   10.108.146.148   <none>        6733/TCP,6734/TCP   39m
 
 This is a sample YAML file to deploy both speedle-pms and speedle-ads in one kubernetes
 deployment. This file can be found from GIT repo:
-https://github.com/teramoby/speedle-plus/blob/master/deployment/k8s/speedle-prod.yaml.
+https://github.com/teramoby/speedle-engine/blob/master/deployment/k8s/speedle-prod.yaml.
 
 In this deployment file, `etcd` runs in one Kubernetes POD. An HA `etcd` cluster
 depends on users environment, if want to run Speedle on an `etcd` cluster,

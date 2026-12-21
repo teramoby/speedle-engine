@@ -158,4 +158,4 @@ Cloud のエラーはゼロ以外の終了ステータスを生成します。`4
 
 ## その他のインターフェース
 
-[PMS REST API](/ja/docs/api/management_api/) は JSON を使用し、文字列 ID を持つフラットなポリシーオブジェクトを返します。Go アプリケーションは [PMS インターフェース](https://github.com/teramoby/speedle-plus/tree/master/api/pms) を直接呼び出すことができます。gRPC クライアントは [公開されている PMS proto](/protobuf/pms.proto) を使用します。管理操作には [トランスポートおよび呼び出し元のアクセス制御](/ja/docs/security/) を適用してください。
+[PMS REST API](/ja/docs/api/management_api/) は JSON を使用し、文字列 ID を持つフラットなポリシーオブジェクトを返します。Go アプリケーションは [PMS インターフェース](https://github.com/teramoby/speedle-engine/tree/master/api/pms) を直接呼び出すことができます。gRPC クライアントは [公開されている PMS proto](/protobuf/pms.proto) を使用します。管理操作には [トランスポートおよび呼び出し元のアクセス制御](/ja/docs/security/) を適用してください。

@@ -49,7 +49,7 @@ printf '{}\n' > docs-policies.json
 
 ## サンプルポリシーの作成
 
-この [フィクスチャ](https://github.com/teramoby/speedle-plus/blob/master/website/tests/examples/diagnosis.json) は `^/api/v1/example/.*$` 配下の `get` を許可しますが、`user1` に対して `/api/v1/example/res1` を明示的に拒否します。
+この [フィクスチャ](https://github.com/teramoby/speedle-engine/blob/master/website/tests/examples/diagnosis.json) は `^/api/v1/example/.*$` 配下の `get` を許可しますが、`user1` に対して `/api/v1/example/res1` を明示的に拒否します。
 
 <!-- docs-check: diagnosis-fixture -->
 ```bash

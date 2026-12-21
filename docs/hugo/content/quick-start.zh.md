@@ -50,8 +50,8 @@ ls bin
 
 <!-- quick-start: build -->
 ```bash
-git clone --depth 1 https://github.com/teramoby/speedle-plus.git
-cd speedle-plus
+git clone --depth 1 https://github.com/teramoby/speedle-engine.git
+cd speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads
 ls bin
@@ -77,7 +77,7 @@ spctl  speedle-ads  speedle-pms
 
 ## 第一步：启动策略管理服务
 
-在第一个终端中，进入包含 `bin/` 的目录（方式 B 为 `speedle-plus` 源码目录）后执行：
+在第一个终端中，进入包含 `bin/` 的目录（方式 B 为 `speedle-engine` 源码目录）后执行：
 
 <!-- quick-start: pms -->
 ```bash

@@ -15,7 +15,7 @@ Speedle コミュニティへようこそ。利用、普及、コードの貢献
 
 ## プロモーション
 
-Speedle を気に入っていただけた場合は、[GitHub プロジェクトページ](https://github.com/teramoby/speedle-plus)でスターを付け、同僚や友人に推薦してください。導入事例の共有も歓迎します。
+Speedle を気に入っていただけた場合は、[GitHub プロジェクトページ](https://github.com/teramoby/speedle-engine)でスターを付け、同僚や友人に推薦してください。導入事例の共有も歓迎します。
 
 <a id="ディスカッションとコミュニティ"></a>
 ## ディスカッションとコミュニティ
@@ -27,7 +27,7 @@ Speedle を気に入っていただけた場合は、[GitHub プロジェクト�
 <a id="issue"></a>
 ## 問題の報告
 
-バグや機能改善の提案がある場合は、[GitHub issue](https://github.com/teramoby/speedle-plus/issues) を作成してください。
+バグや機能改善の提案がある場合は、[GitHub issue](https://github.com/teramoby/speedle-engine/issues) を作成してください。
 
 可能な限り以下を含めてください:
 
@@ -43,7 +43,7 @@ Speedle への貢献は Universal Permissive License 1.0 (UPL-1.0) の下で行�
 
 コードを貢献する手順は以下のとおりです:
 
-1. `git commit -s` で各コミットにサインオフを付与（[DCO](https://github.com/teramoby/speedle-plus/blob/master/DCO) および [UPL-1.0 LICENSE](https://github.com/teramoby/speedle-plus/blob/master/LICENSE) を参照）
+1. `git commit -s` で各コミットにサインオフを付与（[DCO](https://github.com/teramoby/speedle-engine/blob/master/DCO) および [UPL-1.0 LICENSE](https://github.com/teramoby/speedle-engine/blob/master/LICENSE) を参照）
 2. リポジトリをフォーク
 3. 既存の issue を修正、または issue を作成して修正
 4. issue を修正する Pull Request を作成

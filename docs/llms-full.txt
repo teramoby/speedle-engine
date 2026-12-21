@@ -2,7 +2,7 @@
 
 > Speedle is an open-source (UPL-1.0) authorization engine with the SPDL policy language. It consists of ADS (decisions) and PMS (policy management), SDKs in six languages, and Speedle AI (authorization for and with AI agents, an MCP server, and the policy-modeler skill).
 
-This file contains the complete English documentation published at https://engine.speedle.io/, including the full reference for SPDL (Speedle Policy Definition Language). Index: https://engine.speedle.io/llms.txt. Canonical source: https://github.com/teramoby/speedle-plus (Universal Permissive License v1.0).
+This file contains the complete English documentation published at https://engine.speedle.io/, including the full reference for SPDL (Speedle Policy Definition Language). Index: https://engine.speedle.io/llms.txt. Canonical source: https://github.com/teramoby/speedle-engine (Universal Permissive License v1.0).
 
 ## Contents
 
@@ -115,8 +115,8 @@ ls bin
 
 
 ```bash
-git clone --depth 1 https://github.com/teramoby/speedle-plus.git
-cd speedle-plus
+git clone --depth 1 https://github.com/teramoby/speedle-engine.git
+cd speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads
 ls bin
@@ -954,7 +954,7 @@ Run the remaining commands in a third terminal. PMS and ADS share the file; watc
 
 ### Create a reproducible policy set
 
-The [fixture](https://github.com/teramoby/speedle-plus/blob/master/website/tests/examples/bookstore.json) assigns Alan `role1` and `role2`; `role1` may download `/books/HarryPotter`.
+The [fixture](https://github.com/teramoby/speedle-engine/blob/master/website/tests/examples/bookstore.json) assigns Alan `role1` and `role2`; `role1` may download `/books/HarryPotter`.
 
 
 ```bash
@@ -1198,7 +1198,7 @@ Cloud errors produce a non-zero exit status. Check the API key after a `401`, an
 
 ### Other interfaces
 
-The [PMS REST API](https://engine.speedle.io/docs/api/management_api/) uses JSON and returns flat policy objects with string IDs. Go applications can call the [PMS interfaces](https://github.com/teramoby/speedle-plus/tree/master/api/pms) directly; gRPC clients use the [published PMS proto](https://engine.speedle.io/protobuf/pms.proto). Apply [transport and caller access controls](https://engine.speedle.io/docs/security/) to administrative operations.
+The [PMS REST API](https://engine.speedle.io/docs/api/management_api/) uses JSON and returns flat policy objects with string IDs. Go applications can call the [PMS interfaces](https://github.com/teramoby/speedle-engine/tree/master/api/pms) directly; gRPC clients use the [published PMS proto](https://engine.speedle.io/protobuf/pms.proto). Apply [transport and caller access controls](https://engine.speedle.io/docs/security/) to administrative operations.
 
 ## Global Policy
 
@@ -1392,7 +1392,7 @@ Run the remaining commands in a third terminal. PMS and ADS share the file; watc
 
 ### Create the example policies
 
-The [fixture](https://github.com/teramoby/speedle-plus/blob/master/website/tests/examples/diagnosis.json) grants `get` under `^/api/v1/example/.*$` but explicitly denies `/api/v1/example/res1` for `user1`.
+The [fixture](https://github.com/teramoby/speedle-engine/blob/master/website/tests/examples/diagnosis.json) grants `get` under `^/api/v1/example/.*$` but explicitly denies `/api/v1/example/res1` for `user1`.
 
 
 ```bash
@@ -1510,8 +1510,8 @@ local routes retain normal assertion. An evaluation error always clears
 `Allowed`, sets `Reason` to `ERROR_IN_EVALUATION`, and audits `evaluation_error`,
 even if the supplied fallback response claimed a grant.
 
-See the [test-only external store and gate](https://github.com/teramoby/speedle-plus/blob/master/pkg/ads/extensions_test.go)
-for REST/gRPC examples, the [store interfaces](https://github.com/teramoby/speedle-plus/tree/master/pkg/store)
+See the [test-only external store and gate](https://github.com/teramoby/speedle-engine/blob/master/pkg/ads/extensions_test.go)
+for REST/gRPC examples, the [store interfaces](https://github.com/teramoby/speedle-engine/tree/master/pkg/store)
 and [embedded deployment](https://engine.speedle.io/docs/deployment/embedded/).
 
 ## Custom Function
@@ -1950,7 +1950,7 @@ Run the remaining commands in a third terminal. PMS and ADS share the file; watc
 
 ### Load the test policies
 
-The [fixture](https://github.com/teramoby/speedle-plus/blob/master/website/tests/examples/idd.json) grants `read` to GitHub's `user1`, `write` to Google's `user1`, and `rent` to `user1` from any domain. The lowercase domain values are demonstration namespaces.
+The [fixture](https://github.com/teramoby/speedle-engine/blob/master/website/tests/examples/idd.json) grants `read` to GitHub's `user1`, `write` to Google's `user1`, and `rent` to `user1` from any domain. The lowercase domain values are demonstration namespaces.
 
 > **Note:** The files under `website/tests/examples/` used on this page come from a clone of the repository (Route B of the [Quick Start](https://engine.speedle.io/quick-start/)); `go install` does not include them.
 
@@ -2022,8 +2022,8 @@ The legacy gRPC `ContextRequest.attributes` map contains strings. It is not the 
 
 ### Embedded Go APIs
 
-- [Policy management interfaces](https://github.com/teramoby/speedle-plus/tree/master/api/pms)
-- [Authorization decision interfaces](https://github.com/teramoby/speedle-plus/tree/master/api/ads)
+- [Policy management interfaces](https://github.com/teramoby/speedle-engine/tree/master/api/pms)
+- [Authorization decision interfaces](https://github.com/teramoby/speedle-engine/tree/master/api/ads)
 
 See [embedded mode](https://engine.speedle.io/docs/deployment/embedded/) for a complete application and resource lifecycle example.
 
@@ -2609,8 +2609,8 @@ Use Go 1.26.0 (or a newer patch on the same release branch) (Go 1.26.0 is recomm
 
 
 ```bash
-git clone --depth 1 https://github.com/teramoby/speedle-plus.git
-cd speedle-plus
+git clone --depth 1 https://github.com/teramoby/speedle-engine.git
+cd speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads
 ```
@@ -2633,7 +2633,7 @@ Use a fresh policy file; PMS creates it if absent. Follow [Quick Start](https://
 
 ### Release binaries and container images
 
-Each release published by the release workflow attaches prebuilt `spctl`, `speedle-pms` and `speedle-ads` binaries for macOS and Linux on amd64 and arm64, named `<command>_<os>_<arch>`, plus a `checksums.txt` file. Download them from the [Releases page](https://github.com/teramoby/speedle-plus/releases) and verify each downloaded file against its SHA-256 checksum before running it; the checksum file is attached to the same release, so it detects incomplete or corrupted downloads rather than authenticating the release. Binaries and container images are produced by the release workflow, so they are available starting with the first release created after the workflow was added.
+Each release published by the release workflow attaches prebuilt `spctl`, `speedle-pms` and `speedle-ads` binaries for macOS and Linux on amd64 and arm64, named `<command>_<os>_<arch>`, plus a `checksums.txt` file. Download them from the [Releases page](https://github.com/teramoby/speedle-engine/releases) and verify each downloaded file against its SHA-256 checksum before running it; the checksum file is attached to the same release, so it detects incomplete or corrupted downloads rather than authenticating the release. Binaries and container images are produced by the release workflow, so they are available starting with the first release created after the workflow was added.
 
 The release workflow also publishes one multi-architecture container image for Linux amd64 and arm64. It contains `speedle-pms`, `speedle-ads` and `spctl`; the first argument selects the program:
 
@@ -4006,7 +4006,7 @@ Source: https://engine.speedle.io/docs/store/
 
 The standalone binaries register file, etcd, MongoDB and MySQL implementations under `pkg/store`. Availability does not mean identical operational guarantees; review backend authentication, persistence, transaction and watch behavior for your deployment. The configuration below illustrates property names; running etcd/MongoDB deployments is outside this local example.
 
-A full backend implements [pms.PolicyStoreManager](https://github.com/teramoby/speedle-plus/blob/master/api/pms/interface.go): service, authorization-policy, role-policy and function management, snapshot reads and watch/stop. ADS accepts the narrower `PolicyStoreManagerADS` read/watch interface. Check the actual interfaces when implementing a backend, rather than copying a partial historical method list.
+A full backend implements [pms.PolicyStoreManager](https://github.com/teramoby/speedle-engine/blob/master/api/pms/interface.go): service, authorization-policy, role-policy and function management, snapshot reads and watch/stop. ADS accepts the narrower `PolicyStoreManagerADS` read/watch interface. Check the actual interfaces when implementing a backend, rather than copying a partial historical method list.
 
 For deployment walkthroughs, see [MySQL Setup](https://engine.speedle.io/docs/store/mysql/),
 [etcd Setup](https://engine.speedle.io/docs/store/etcd/) and [MongoDB Setup](https://engine.speedle.io/docs/store/mongodb/).
@@ -4084,7 +4084,7 @@ Environment variables use the same mapping, for example `SPDL_MYSQLSTORE_DSN`. D
 
 One database is one policy store, using five fixed InnoDB tables: `speedle_services`, `speedle_policies`, `speedle_role_policies`, `speedle_functions`, and `speedle_store_meta`. Complex arrays and metadata use JSON columns. Policy tables reference the service with cascading deletion. Service/function names and policy IDs use case-sensitive, non-padding comparisons and support up to 255 Unicode characters; policy names need not be unique.
 
-By default, startup creates missing tables using [schema.sql](https://github.com/teramoby/speedle-plus/blob/master/pkg/store/mysql/schema.sql). It does not create a database or alter an existing schema. For a prebuilt deployment, run that same SQL against the selected database using a provisioning account, then set `MySQLInitSchema` to `false`. Startup checks the schema version, required columns and InnoDB engines. An unsupported schema version fails startup; future upgrades require an explicit migration. The current schema version is 2; the [MySQL setup guide](https://engine.speedle.io/docs/store/mysql/) includes the one-time migration for a version 1 database.
+By default, startup creates missing tables using [schema.sql](https://github.com/teramoby/speedle-engine/blob/master/pkg/store/mysql/schema.sql). It does not create a database or alter an existing schema. For a prebuilt deployment, run that same SQL against the selected database using a provisioning account, then set `MySQLInitSchema` to `false`. Startup checks the schema version, required columns and InnoDB engines. An unsupported schema version fails startup; future upgrades require an explicit migration. The current schema version is 2; the [MySQL setup guide](https://engine.speedle.io/docs/store/mysql/) includes the one-time migration for a version 1 database.
 
 Provisioning requires table-creation and initialization privileges. With a prebuilt schema, the PMS account needs `SELECT`, `INSERT`, `UPDATE`, and `DELETE` on the policy database; ADS can use a separate account with only `SELECT` and automatic schema creation disabled. Use driver DSN TLS options for remote databases. Do not put production passwords in committed configuration or command-line history.
 
@@ -4098,7 +4098,7 @@ The operation timeout also bounds connection-pool waits and transaction lock wai
 
 ### Implement and register a builder
 
-A [store.StoreBuilder](https://github.com/teramoby/speedle-plus/blob/master/pkg/store/store.go) provides `NewStore(map[string]interface{}) (pms.PolicyStoreManager, error)` and `GetStoreParams() map[string]string`. The latter maps flag names to configuration property names. Register a unique store type in `init()` or before calling `store.NewStore`; duplicate registration is an error.
+A [store.StoreBuilder](https://github.com/teramoby/speedle-engine/blob/master/pkg/store/store.go) provides `NewStore(map[string]interface{}) (pms.PolicyStoreManager, error)` and `GetStoreParams() map[string]string`. The latter maps flag names to configuration property names. Register a unique store type in `init()` or before calling `store.NewStore`; duplicate registration is an error.
 
 This complete example delegates to the existing file backend to demonstrate the factory contract. It does not claim to implement a new database:
 
@@ -4199,13 +4199,13 @@ contain the `mysql` store; an older installed release may not contain it.
 
 
 ```bash
-git clone --depth 1 https://github.com/teramoby/speedle-plus.git
-cd speedle-plus
+git clone --depth 1 https://github.com/teramoby/speedle-engine.git
+cd speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads
 ```
 
-Run the remaining commands from this `speedle-plus` directory. Keep ports 3306,
+Run the remaining commands from this `speedle-engine` directory. Keep ports 3306,
 6733 and 6734 free, or change the corresponding addresses in every command and
 configuration below.
 
@@ -4401,7 +4401,7 @@ Starting ADS still requires a reachable database.
 ### Pre-create the schema without runtime DDL privileges
 
 As an alternative to automatic table creation, run the repository's
-[schema.sql](https://github.com/teramoby/speedle-plus/blob/master/pkg/store/mysql/schema.sql)
+[schema.sql](https://github.com/teramoby/speedle-engine/blob/master/pkg/store/mysql/schema.sql)
 with a provisioning account before starting either service:
 
 
@@ -4492,8 +4492,8 @@ Prepare Bash, Git, curl, Docker and Go 1.26.0. Start Docker, then build the nati
 
 
 ```bash
-git clone --depth 1 https://github.com/teramoby/speedle-plus.git
-cd speedle-plus
+git clone --depth 1 https://github.com/teramoby/speedle-engine.git
+cd speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads
 ```
@@ -4734,8 +4734,8 @@ Prepare Bash, Git, curl, Docker and Go 1.26.0. Start Docker, then build the nati
 
 
 ```bash
-git clone --depth 1 https://github.com/teramoby/speedle-plus.git
-cd speedle-plus
+git clone --depth 1 https://github.com/teramoby/speedle-engine.git
+cd speedle-engine
 mkdir -p bin
 go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads
 ```
@@ -5206,13 +5206,13 @@ Source: https://engine.speedle.io/docs/versions/
 
 ### Speedle releases
 
-Use the [GitHub Releases](https://github.com/teramoby/speedle-plus/releases) page for published versions and release notes.
+Use the [GitHub Releases](https://github.com/teramoby/speedle-engine/releases) page for published versions and release notes.
 
-- [v1.9.0](https://github.com/teramoby/speedle-plus/releases/tag/v1.9.0): custom-function failures now fail the decision, functions can declare parameter and result types, the MySQL store uses schema version 2, the js/wasm build accepts a host custom-function caller, and application and audit logging moved to Go `log/slog`.
-- [v1.8.0](https://github.com/teramoby/speedle-plus/releases/tag/v1.8.0): removed the experimental policy-distribution feature, source builds require Go 1.27.4 or newer, the container image includes the public CA bundle, and the documentation gained Japanese, Korean and Spanish.
-- [v1.7.0](https://github.com/teramoby/speedle-plus/releases/tag/v1.7.0): MySQL policy storage, offline `spctl check`, the full option list in command help, fail-closed authorization on panics and store outages, and one multi-architecture image on Docker Hub and GHCR.
+- [v1.9.0](https://github.com/teramoby/speedle-engine/releases/tag/v1.9.0): custom-function failures now fail the decision, functions can declare parameter and result types, the MySQL store uses schema version 2, the js/wasm build accepts a host custom-function caller, and application and audit logging moved to Go `log/slog`.
+- [v1.8.0](https://github.com/teramoby/speedle-engine/releases/tag/v1.8.0): removed the experimental policy-distribution feature, source builds require Go 1.27.4 or newer, the container image includes the public CA bundle, and the documentation gained Japanese, Korean and Spanish.
+- [v1.7.0](https://github.com/teramoby/speedle-engine/releases/tag/v1.7.0): MySQL policy storage, offline `spctl check`, the full option list in command help, fail-closed authorization on panics and store outages, and one multi-architecture image on Docker Hub and GHCR.
 
-[v1.9.0](https://github.com/teramoby/speedle-plus/releases/tag/v1.9.0) is the version pinned by the current embedded Go walkthrough. Use an explicit released version for reproducible module dependencies; the [embedded guide](https://engine.speedle.io/docs/deployment/embedded/) explains the setup.
+[v1.9.0](https://github.com/teramoby/speedle-engine/releases/tag/v1.9.0) is the version pinned by the current embedded Go walkthrough. Use an explicit released version for reproducible module dependencies; the [embedded guide](https://engine.speedle.io/docs/deployment/embedded/) explains the setup.
 
 ### Historical Oracle Speedle release
 

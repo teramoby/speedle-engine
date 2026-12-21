@@ -23,4 +23,4 @@ bref = "使用自定义策略存储或服务适配器。"
 
 取消上下文时先停止 gRPC，再给 HTTP 请求五秒宽限期，之后关闭活动连接。`ads.WithShutdownTimeout(d)` 可设置正的宽限期；自定义处理器和门控应响应请求上下文的取消。两个协议均在本地令牌断言之前分流：后备收到原始令牌和主体信息，自行负责认证；本地路径保留正常断言。求值错误始终将 `Allowed` 清为 false，`Reason` 设为 `ERROR_IN_EVALUATION`，并审计 `evaluation_error`，即使后备响应声称允许。
 
-参见[仅供测试的外部存储与门控示例](https://github.com/teramoby/speedle-plus/blob/master/pkg/ads/extensions_test.go)、[存储接口](https://github.com/teramoby/speedle-plus/tree/master/pkg/store)和[嵌入式部署](/zh/docs/deployment/embedded/)。
+参见[仅供测试的外部存储与门控示例](https://github.com/teramoby/speedle-engine/blob/master/pkg/ads/extensions_test.go)、[存储接口](https://github.com/teramoby/speedle-engine/tree/master/pkg/store)和[嵌入式部署](/zh/docs/deployment/embedded/)。

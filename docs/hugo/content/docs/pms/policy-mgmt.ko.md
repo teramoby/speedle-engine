@@ -268,4 +268,4 @@ Cloud 오류는 0이 아닌 종료 코드를 생성합니다. `401` 후에는 AP
 
 ## 기타 인터페이스
 
-[PMS REST API](/docs/api/management_api/)는 JSON을 사용하며 문자열 ID를 가진 플랫 정책 객체를 반환합니다. Go 애플리케이션은 [PMS 인터페이스](https://github.com/teramoby/speedle-plus/tree/master/api/pms)를 직접 호출할 수 있습니다. gRPC 클라이언트는 [공개된 PMS proto](/protobuf/pms.proto)를 사용합니다. 관리 작업에는 [전송 계층 및 호출자 접근 제어](/docs/security/)를 적용하십시오.
+[PMS REST API](/docs/api/management_api/)는 JSON을 사용하며 문자열 ID를 가진 플랫 정책 객체를 반환합니다. Go 애플리케이션은 [PMS 인터페이스](https://github.com/teramoby/speedle-engine/tree/master/api/pms)를 직접 호출할 수 있습니다. gRPC 클라이언트는 [공개된 PMS proto](/protobuf/pms.proto)를 사용합니다. 관리 작업에는 [전송 계층 및 호출자 접근 제어](/docs/security/)를 적용하십시오.

@@ -33,7 +33,7 @@ class LatestInstallVersionTest(unittest.TestCase):
                 "github.com/teramoby/speedle-plus", "v1.6.0", env
             )
         run.assert_called_once_with(
-            ["git", "ls-remote", "--tags", "https://github.com/teramoby/speedle-plus.git", "refs/tags/v*"],
+            ["git", "ls-remote", "--tags", "https://github.com/teramoby/speedle-engine.git", "refs/tags/v*"],
             ROOT,
             env,
             timeout=120,
@@ -301,7 +301,7 @@ class ExerciseDecisionRetryTest(unittest.TestCase):
                 return None
 
         with tempfile.TemporaryDirectory() as temporary:
-            checkout = Path(temporary) / "speedle-plus"
+            checkout = Path(temporary) / "speedle-engine"
             checkout.mkdir()
             (checkout / "quick-start-policies.json").write_text(
                 json.dumps({"services": [{"name": "mysvc"}]}))
@@ -339,14 +339,14 @@ class DocumentedBuildTest(unittest.TestCase):
                 return "go version go1.26.10 darwin/arm64\n"
             if command.startswith("git clone "):
                 for binary in ("spctl", "speedle-pms", "speedle-ads"):
-                    path = Path(cwd) / "speedle-plus" / "bin" / binary
+                    path = Path(cwd) / "speedle-engine" / "bin" / binary
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.touch()
                     path.chmod(0o755)
                 return ""
             if command == "ls bin":
                 return "spctl\nspeedle-ads\nspeedle-pms\n"
-            if command in {"cd speedle-plus", "mkdir -p bin"} or command.startswith("go build "):
+            if command in {"cd speedle-engine", "mkdir -p bin"} or command.startswith("go build "):
                 return ""
             raise AssertionError(f"unexpected command: {command}")
 
@@ -364,12 +364,12 @@ class DocumentedBuildTest(unittest.TestCase):
                 mock.patch.object(QUICK_START, "exercise", return_value={"steps": [], "decisions": {}}):
             QUICK_START.verify("en", None, dict(os.environ))
         self.assertEqual(retried, [
-            "git clone --depth 1 https://github.com/teramoby/speedle-plus.git",
+            "git clone --depth 1 https://github.com/teramoby/speedle-engine.git",
             ["go", "mod", "download"],
         ])
         self.assertIn(
             "go build -o ./bin/ ./cmd/spctl ./cmd/speedle-pms ./cmd/speedle-ads", calls)
-        self.assertIn("cd speedle-plus", calls)
+        self.assertIn("cd speedle-engine", calls)
         self.assertIn("ls bin", calls)
 
     def test_linux_namespace_reexec_omits_mount_proc(self):
@@ -389,14 +389,14 @@ class DocumentedBuildTest(unittest.TestCase):
                 return "go version go1.26.10 linux/amd64\n"
             if command.startswith("git clone "):
                 for binary in ("spctl", "speedle-pms", "speedle-ads"):
-                    path = Path(cwd) / "speedle-plus" / "bin" / binary
+                    path = Path(cwd) / "speedle-engine" / "bin" / binary
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.touch()
                     path.chmod(0o755)
                 return ""
             if command == "ls bin":
                 return "spctl\nspeedle-ads\nspeedle-pms\n"
-            if command in {"cd speedle-plus", "mkdir -p bin"} or command.startswith("go build "):
+            if command in {"cd speedle-engine", "mkdir -p bin"} or command.startswith("go build "):
                 return ""
             raise AssertionError(f"unexpected command: {command}")
 

@@ -49,7 +49,7 @@ Ejecute los comandos restantes en una tercera terminal. PMS y ADS comparten el a
 
 ## Crear las políticas de ejemplo
 
-El [archivo de prueba](https://github.com/teramoby/speedle-plus/blob/master/website/tests/examples/diagnosis.json) concede `get` bajo `^/api/v1/example/.*$` pero deniega explícitamente `/api/v1/example/res1` para `user1`.
+El [archivo de prueba](https://github.com/teramoby/speedle-engine/blob/master/website/tests/examples/diagnosis.json) concede `get` bajo `^/api/v1/example/.*$` pero deniega explícitamente `/api/v1/example/res1` para `user1`.
 
 <!-- docs-check: diagnosis-fixture -->
 ```bash
