@@ -1,0 +1,61 @@
+# Hand-written store for the ADS evaluation differential test
+# (tests/diff_eval.rs). Loaded by both Go eval.NewFromFile and Rust
+# speedle_eval::new_from_file.
+
+[service.global]
+[rolepolicy]
+grant user root superadmin
+grant group staff employee
+grant user contractor employee if badge == 'valid'
+
+[service.library]
+[policy]
+# RBAC
+grant role reader read /books/.*
+grant role reader read expr:/books/.*
+grant role librarian read,write,delete expr:/books/.*
+grant role superadmin read,write,delete,admin expr:/.*
+grant role employee read /handbook
+# deny wins over grant
+deny user mallory read expr:/books/.*
+deny role suspended write,delete expr:/.*
+# direct user and group principals
+grant user alice write /books/alice-notes
+grant group editors write /drafts
+grant entity /svc/indexer read /catalog
+grant user dave from corp read /internal
+# AND of principals: both must be present
+grant (user erin, group auditors) read /ledger
+# builtin roles
+grant role everyone_role read /public
+grant role authenticated_role read /members
+grant role anonymous_role read /anon
+# ABAC conditions
+grant user bob approve /orders if amount < 1000
+grant user bob approve /orders/big if amount >= 1000 && manager == true
+grant user carol read /reports if dept in ('eng', 'ops') && level >= 3
+grant user carol read /regex if email =~ '.+@example\.com'
+grant user frank read /sets if IsSubSet(tags, ('a', 'b', 'c'))
+grant user frank read /math if Sqrt(x) > 3 && Max(x, 2) == x
+grant user frank read /coalesce if (missing ?? fallback) == 2
+grant user frank read /bits if (flags & 2) == 2
+grant user frank read /not if !(action_name =~ '^get.*')
+grant user gina read /year if request_year >= 2020
+grant user gina read /who if request_user == 'gina' && 'qa' in request_groups
+grant user hank read /typed if amount > 10
+[rolepolicy]
+grant user lee reader
+grant user lee, user mallory reader
+grant user mona librarian
+grant user nick librarian on /books/nick, expr:/books/nick/.*
+grant user olga reader if shift == 'day'
+grant role librarian reader
+grant user pat suspended
+grant user pat librarian
+deny user quinn reader
+grant user quinn reader
+grant group readers reader
+
+[service.empty]
+[policy]
+grant user zed read /nothing-else

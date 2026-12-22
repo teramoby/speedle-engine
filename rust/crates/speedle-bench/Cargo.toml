@@ -1,0 +1,28 @@
+[package]
+name = "speedle-bench"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+speedle-api.workspace = true
+speedle-condexpr.workspace = true
+speedle-pdl.workspace = true
+speedle-eval.workspace = true
+speedle-runtime.workspace = true
+speedle-store-file.workspace = true
+speedle-store-etcd.workspace = true
+speedle-store-mongodb.workspace = true
+speedle-store-mysql.workspace = true
+speedle-svcs.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+tokio.workspace = true
+reqwest.workspace = true
+tonic.workspace = true
+rand.workspace = true
+tempfile.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true

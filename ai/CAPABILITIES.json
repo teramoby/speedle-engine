@@ -1,0 +1,221 @@
+{
+  "name": "speedle-engine-rust",
+  "description": "Production-equivalent Rust rewrite of Speedle RBAC/ABAC authorization & policy management engine, protocol-compatible with Go speedle-engine.",
+  "workspace": {
+    "manifest": "rust/Cargo.toml",
+    "lockfile": "rust/Cargo.lock",
+    "coexistence": "Go module at repo root remains untouched; Rust workspace lives under rust/.",
+    "wasm_core_crates": [
+      { "name": "speedle-api", "cargo_flags": [] },
+      { "name": "speedle-condexpr", "cargo_flags": [] },
+      { "name": "speedle-pdl", "cargo_flags": [] },
+      { "name": "speedle-eval", "cargo_flags": ["--no-default-features", "--features", "wasm"] }
+    ]
+  },
+  "crates": [
+    { "name": "speedle-api", "path": "rust/crates/speedle-api", "role": "Core PMS/ADS/Ext types, ErrorCode SPDL-0000..2005, SUID, principal encoding, PolicyStoreManager & PolicyEvaluator traits, Gate" },
+    { "name": "speedle-condexpr", "path": "rust/crates/speedle-condexpr", "role": "Clean-room condition lexer, parser, complexity checker (32768 tokens / 128 depth), stage planner, evaluator, builtin functions (Sqrt, Max, Min, Sum, Avg, IsSubSet)" },
+    { "name": "speedle-pdl", "path": "rust/crates/speedle-pdl", "role": "Clean-room SPDL single-line & multi-section .spdl file parser and syntax checker" },
+    { "name": "speedle-eval", "path": "rust/crates/speedle-eval", "role": "RBAC role graph resolver, ABAC policy evaluator, radix/regex/func caches, custom HTTP/WASM functions, store health & watch recovery" },
+    { "name": "speedle-runtime", "path": "rust/crates/speedle-runtime", "role": "JSON config, CLI flag/SPDL_* env precedence, structured & [AUDIT] log rotation, webhook TokenAsserter, PMS system limits" },
+    { "name": "speedle-store-file", "path": "rust/crates/speedle-store-file", "role": "File JSON & read-only .spdl backend, atomic write, notify watch, speedle_discover_requests.json" },
+    { "name": "speedle-store-etcd", "path": "rust/crates/speedle-store-etcd", "role": "etcd v3 backend (/speedle_ps/), transactional writes, revision snapshots, watch reconnect, TLS/CRL, embedded etcd" },
+    { "name": "speedle-store-mongodb", "path": "rust/crates/speedle-store-mongodb", "role": "MongoDB backend with exact Go BSON schema, replica-set transactions, aggregation counts/filters, change-stream watch" },
+    { "name": "speedle-store-mysql", "path": "rust/crates/speedle-store-mysql", "role": "MySQL 8.4 InnoDB schema v2 backend, FOR UPDATE revision locking, DSN secret redaction, revision-polling watch" },
+    { "name": "speedle-svcs", "path": "rust/crates/speedle-svcs", "role": "PMS & ADS REST (axum) and gRPC (tonic) servers, TLS/mTLS, /healthz, /readyz, Gate forwarding" },
+    { "name": "speedle-bins", "path": "rust/crates/speedle-bins", "role": "Binaries: speedle-pms, speedle-ads, spctl, speedle-dispatch" },
+    { "name": "speedle-integrations", "path": "rust/crates/speedle-integrations", "role": "ADS REST/gRPC client SDK, embedded HTTP middleware, Docker AuthZ adapter, K8s SubjectAccessReview webhook, WASM host bridge" },
+    { "name": "speedle-bench", "path": "rust/crates/speedle-bench", "role": "Go-vs-Rust differential parity test harness & Criterion/load benchmarks" }
+  ],
+  "binaries": [
+    {
+      "name": "speedle-pms",
+      "package": "speedle-bins",
+      "default_rest_endpoint": "0.0.0.0:6733",
+      "rest_base_path": "/policy-mgmt/v1/",
+      "grpc_flag": "--grpc-endpoint",
+      "purpose": "Policy Management Service (CRUD for services, policies, role-policies, custom functions, discover)"
+    },
+    {
+      "name": "speedle-ads",
+      "package": "speedle-bins",
+      "default_rest_endpoint": "0.0.0.0:6734",
+      "rest_base_path": "/authz-check/v1/",
+      "grpc_flag": "--grpc-endpoint",
+      "purpose": "Authorization Decision Service (IsAllowed, Diagnose, GetAllGrantedRoles, GetAllGrantedPermissions, Discover, /healthz, /readyz)"
+    },
+    {
+      "name": "spctl",
+      "package": "speedle-bins",
+      "default_pms_endpoint": "http://127.0.0.1:6733/policy-mgmt/v1/",
+      "commands": ["create", "get", "delete", "discover", "config", "check", "version"],
+      "purpose": "CLI for managing Speedle services, policies, rolepolicies, functions, discover requests, and offline SPDL validation"
+    },
+    {
+      "name": "speedle-dispatch",
+      "package": "speedle-bins",
+      "commands": ["speedle-pms", "speedle-ads", "spctl"],
+      "purpose": "Scratch container entrypoint dispatcher"
+    }
+  ],
+  "rest_endpoints": {
+    "pms": [
+      { "method": "POST", "path": "/policy-mgmt/v1/service", "status": 201, "description": "Create service (optionally with nested policies & rolePolicies)" },
+      { "method": "GET", "path": "/policy-mgmt/v1/service", "status": 200, "description": "List all services" },
+      { "method": "GET", "path": "/policy-mgmt/v1/service/{serviceName}", "status": 200, "description": "Get service by name" },
+      { "method": "DELETE", "path": "/policy-mgmt/v1/service", "status": 204, "description": "Delete all services" },
+      { "method": "DELETE", "path": "/policy-mgmt/v1/service/{serviceName}", "status": 204, "description": "Delete a service" },
+      { "method": "GET", "path": "/policy-mgmt/v1/policy-counts", "status": 200, "description": "List policy and rolePolicy counts per service" },
+      { "method": "POST", "path": "/policy-mgmt/v1/service/{serviceName}/policy", "status": 201, "description": "Create policy in service (rejected for 'global')" },
+      { "method": "GET", "path": "/policy-mgmt/v1/service/{serviceName}/policy", "status": 200, "description": "List policies (optional ?filter=name eq|co|sw|pr|gt|ge|lt|le val)" },
+      { "method": "GET", "path": "/policy-mgmt/v1/service/{serviceName}/policy/{policyID}", "status": 200, "description": "Get policy by ID" },
+      { "method": "DELETE", "path": "/policy-mgmt/v1/service/{serviceName}/policy", "status": 204, "description": "Delete all policies in service" },
+      { "method": "DELETE", "path": "/policy-mgmt/v1/service/{serviceName}/policy/{policyID}", "status": 204, "description": "Delete policy by ID" },
+      { "method": "POST", "path": "/policy-mgmt/v1/service/{serviceName}/role-policy", "status": 201, "description": "Create role policy" },
+      { "method": "GET", "path": "/policy-mgmt/v1/service/{serviceName}/role-policy", "status": 200, "description": "List role policies (optional ?filter=...)" },
+      { "method": "GET", "path": "/policy-mgmt/v1/service/{serviceName}/role-policy/{rolePolicyID}", "status": 200, "description": "Get role policy by ID" },
+      { "method": "DELETE", "path": "/policy-mgmt/v1/service/{serviceName}/role-policy", "status": 204, "description": "Delete all role policies in service" },
+      { "method": "DELETE", "path": "/policy-mgmt/v1/service/{serviceName}/role-policy/{rolePolicyID}", "status": 204, "description": "Delete role policy by ID" },
+      { "method": "POST", "path": "/policy-mgmt/v1/function", "status": 201, "description": "Register custom function" },
+      { "method": "GET", "path": "/policy-mgmt/v1/function", "status": 200, "description": "List custom functions" },
+      { "method": "GET", "path": "/policy-mgmt/v1/function/{functionName}", "status": 200, "description": "Get custom function by name" },
+      { "method": "DELETE", "path": "/policy-mgmt/v1/function", "status": 204, "description": "Delete all custom functions" },
+      { "method": "DELETE", "path": "/policy-mgmt/v1/function/{functionName}", "status": 204, "description": "Delete custom function by name" },
+      { "method": "GET", "path": "/policy-mgmt/v1/discover-request", "status": 200, "description": "Get discover requests across all services (file & etcd only)" },
+      { "method": "GET", "path": "/policy-mgmt/v1/discover-request/{serviceName}", "status": 200, "description": "Get discover requests for service (?last=true, ?revision=N)" },
+      { "method": "DELETE", "path": "/policy-mgmt/v1/discover-request", "status": 204, "description": "Reset all discover requests" },
+      { "method": "DELETE", "path": "/policy-mgmt/v1/discover-request/{serviceName}", "status": 204, "description": "Reset discover requests for service" },
+      { "method": "GET", "path": "/policy-mgmt/v1/discover-policy", "status": 200, "description": "Generate policies from discover requests across all services" },
+      { "method": "GET", "path": "/policy-mgmt/v1/discover-policy/{serviceName}", "status": 200, "description": "Generate policies for service (?principalType=&principalName=&principalIDD=)" }
+    ],
+    "ads": [
+      { "method": "GET", "path": "/healthz", "status": 200, "description": "Liveness probe -> {\"status\":\"ok\"}" },
+      { "method": "GET", "path": "/readyz", "status": 200, "description": "Readiness probe -> {\"ready\":bool,\"servicesTotal\":int,\"servicesUsable\":int}" },
+      { "method": "POST", "path": "/authz-check/v1/is-allowed", "status": 200, "description": "Evaluate authorization decision (1 MiB body cap)" },
+      { "method": "POST", "path": "/authz-check/v1/all-granted-roles", "status": 200, "description": "List granted roles for subject/service/resource" },
+      { "method": "POST", "path": "/authz-check/v1/all-granted-permissions", "status": 200, "description": "List granted (resource, actions) pairs" },
+      { "method": "POST", "path": "/authz-check/v1/diagnose", "status": 200, "description": "Detailed trace showing takeEffect/ignored/conditionFailed policies & attributes" },
+      { "method": "POST", "path": "/authz-check/v1/discover", "status": 200, "description": "Record request in discover mode (file & etcd only)" }
+    ]
+  },
+  "grpc_services": [
+    {
+      "service": "pb.PolicyManager",
+      "proto_files": ["pkg/svcs/pmsgrpc/pb/messages.proto", "pkg/svcs/pmsgrpc/pb/service.proto"],
+      "rpcs": [
+        "CreateFunction", "QueryFunctions", "DeleteFunctions",
+        "CreateService", "QueryServices", "DeleteServices",
+        "CreatePolicy", "QueryPolicies", "DeletePolicies",
+        "CreateRolePolicy", "QueryRolePolicies", "DeleteRolePolicies",
+        "ListPolicyCounts", "GetDiscoverRequests", "ResetDiscoverRequests", "GetDiscoverPolicies"
+      ]
+    },
+    {
+      "service": "pb.Evaluator",
+      "proto_files": ["pkg/svcs/adsgrpc/pb/messages.proto", "pkg/svcs/adsgrpc/pb/service.proto"],
+      "rpcs": ["IsAllowed", "GetAllGrantedRoles", "GetAllPermissions", "Discover", "Diagnose"]
+    }
+  ],
+  "stores": [
+    {
+      "type": "file",
+      "discover_supported": true,
+      "flags": ["--filestore-loc"],
+      "default_location": "/tmp/speedle-test-file-store.json"
+    },
+    {
+      "type": "etcd",
+      "discover_supported": true,
+      "flags": [
+        "--etcdstore-endpoint", "--etcdstore-keyprefix", "--etcdstore-isembedded",
+        "--etcdstore-embeddedDataDir", "--etcdstore-tls-cert", "--etcdstore-tls-key",
+        "--etcdstore-tls-ca", "--etcdstore-tls-allowedCN", "--etcdstore-tls-serverName",
+        "--etcdstore-tls-crlFile", "--etcdstore-tls-insecureSkipVerify"
+      ],
+      "default_endpoint": "localhost:2379",
+      "default_prefix": "/speedle_ps/"
+    },
+    {
+      "type": "mongodb",
+      "discover_supported": false,
+      "flags": ["--mongostore_uri", "--mongostore_database"],
+      "default_uri": "mongodb://localhost:27017",
+      "default_database": "speedleplus"
+    },
+    {
+      "type": "mysql",
+      "discover_supported": false,
+      "require_watch": true,
+      "flags": ["--mysqlstore-dsn", "--mysqlstore-init-schema", "--mysqlstore-poll-interval", "--mysqlstore-query-timeout"],
+      "schema_sql": "pkg/store/mysql/schema.sql"
+    }
+  ],
+  "spdl_syntax": {
+    "sections": ["[service.<name>]", "[policy]", "[rolepolicy]"],
+    "reserved_keywords": ["grant", "deny", "user", "group", "entity", "role", "from", "on", "if", "in"],
+    "policy_grammar": "(grant|deny) SUBJECT ACTION[,ACTION]* RESOURCE[, ACTION[,ACTION]* RESOURCE]* [if CONDITION]",
+    "role_policy_grammar": "(grant|deny) PRINCIPAL[,PRINCIPAL]* [role] ROLE[,[role] ROLE]* [on RESOURCE[,RESOURCE]*] [if CONDITION]",
+    "resource_expression_prefix": "expr:",
+    "builtin_roles": ["everyone_role", "anonymous_role", "authenticated_role"],
+    "builtin_attributes": [
+      "request_time", "request_year", "request_month", "request_day", "request_weekday", "request_hour",
+      "request_user", "request_groups", "request_entity", "request_resource", "request_action"
+    ],
+    "builtin_functions": ["Sqrt", "Max", "Min", "Sum", "Avg", "IsSubSet"],
+    "complexity_limits": { "max_tokens": 32768, "max_nesting": 128 }
+  },
+  "env_vars": {
+    "server_prefix": "SPDL_",
+    "server_examples": [
+      "SPDL_CONFIG_FILE", "SPDL_ENDPOINT", "SPDL_GRPC_ENDPOINT", "SPDL_INSECURE",
+      "SPDL_ENABLE_AUTHZ", "SPDL_CERT", "SPDL_KEY", "SPDL_CLIENT_CERT", "SPDL_FORCE_CLIENT_CERT",
+      "SPDL_STORE_TYPE", "SPDL_ENABLE_WATCH", "SPDL_STORE_FAILURE_GRACE_PERIOD",
+      "SPDL_DROP_CONDITION_TOKENS", "SPDL_FILESTORE_LOC", "SPDL_ETCDSTORE_ENDPOINT",
+      "SPDL_MONGOSTORE_URI", "SPDL_MYSQLSTORE_DSN"
+    ],
+    "spctl_prefix": "SPCTL_",
+    "spctl_examples": ["SPCTL_PMS_ENDPOINT", "SPCTL_TOKEN", "SPCTL_TIMEOUT", "SPCTL_CERT", "SPCTL_KEY", "SPCTL_CACERT", "SPCTL_SKIPVERIFY"]
+  },
+  "error_codes": [
+    { "code": "SPDL-0000", "name": "UnknownError", "http_status": 500 },
+    { "code": "SPDL-0001", "name": "ConfigError", "http_status": 500 },
+    { "code": "SPDL-0002", "name": "ServerError", "http_status": 500 },
+    { "code": "SPDL-0003", "name": "LoggingError", "http_status": 500 },
+    { "code": "SPDL-0004", "name": "InvalidRequest", "http_status": 400 },
+    { "code": "SPDL-1001", "name": "StoreError", "http_status": 500 },
+    { "code": "SPDL-1002", "name": "EntityNotFound", "http_status": 404 },
+    { "code": "SPDL-1003", "name": "EntityAlreadyExists", "http_status": 409 },
+    { "code": "SPDL-1004", "name": "ExceedLimit", "http_status": 403 },
+    { "code": "SPDL-1005", "name": "SerializationError", "http_status": 500 },
+    { "code": "SPDL-2001", "name": "EvalEngineError", "http_status": 500 },
+    { "code": "SPDL-2002", "name": "EvalCacheError", "http_status": 500 },
+    { "code": "SPDL-2003", "name": "BuiltInFuncError", "http_status": 500 },
+    { "code": "SPDL-2004", "name": "CustomerFuncError", "http_status": 500 },
+    { "code": "SPDL-2005", "name": "DiscoverError", "http_status": 500 }
+  ],
+  "references": {
+    "design": "docs/migration/GO_TO_RUST_DESIGN.md",
+    "api_reference": "ai/API_REFERENCE.md",
+    "cli_reference": "ai/CLI_REFERENCE.md",
+    "spdl_reference": "ai/SPDL_REFERENCE.md",
+    "rust_skill": "ai/skill/speedle-rust-usage/SKILL.md",
+    "policy_skill": "ai/skill/speedle-policy-manager/SKILL.md"
+  },
+  "examples": [
+    {
+      "name": "start_pms_and_ads_file_store",
+      "commands": [
+        "cargo run --manifest-path rust/Cargo.toml -p speedle-bins --bin speedle-pms -- --insecure=true --store-type file --filestore-loc /tmp/speedle.json",
+        "cargo run --manifest-path rust/Cargo.toml -p speedle-bins --bin speedle-ads -- --insecure=true --store-type file --filestore-loc /tmp/speedle.json"
+      ]
+    },
+    {
+      "name": "spctl_create_and_ads_check",
+      "commands": [
+        "cargo run --manifest-path rust/Cargo.toml -p speedle-bins --bin spctl -- create service orders",
+        "cargo run --manifest-path rust/Cargo.toml -p speedle-bins --bin spctl -- create policy p1 --service-name orders --pdl-command \"grant user alice read /orders/1\"",
+        "curl -s -X POST http://127.0.0.1:6734/authz-check/v1/is-allowed -H 'Content-Type: application/json' -d '{\"subject\":{\"principals\":[{\"type\":\"user\",\"name\":\"alice\"}]},\"serviceName\":\"orders\",\"resource\":\"/orders/1\",\"action\":\"read\"}'"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/speedle-api",
+    "crates/speedle-condexpr",
+    "crates/speedle-pdl",
+    "crates/speedle-eval",
+    "crates/speedle-runtime",
+    "crates/speedle-store-file",
+    "crates/speedle-store-etcd",
+    "crates/speedle-store-mongodb",
+    "crates/speedle-store-mysql",
+    "crates/speedle-svcs",
+    "crates/speedle-bins",
+    "crates/speedle-integrations",
+    "crates/speedle-bench",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "UPL-1.0"
+authors = ["Speedle Rust Rewrite Team"]
+rust-version = "1.80"
+
+[workspace.dependencies]
+# Internal workspace crates
+speedle-api = { path = "crates/speedle-api" }
+speedle-condexpr = { path = "crates/speedle-condexpr" }
+speedle-pdl = { path = "crates/speedle-pdl" }
+speedle-eval = { path = "crates/speedle-eval" }
+speedle-runtime = { path = "crates/speedle-runtime" }
+speedle-store-file = { path = "crates/speedle-store-file" }
+speedle-store-etcd = { path = "crates/speedle-store-etcd" }
+speedle-store-mongodb = { path = "crates/speedle-store-mongodb" }
+speedle-store-mysql = { path = "crates/speedle-store-mysql" }
+speedle-svcs = { path = "crates/speedle-svcs" }
+speedle-integrations = { path = "crates/speedle-integrations" }
+
+# Core / WASM-compatible serialization, error, regex, crypto, concurrency
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+anyhow = "1"
+async-trait = "0.1"
+regex = "1"
+chrono = { version = "0.4", default-features = false, features = ["std", "serde"] }
+sha1 = "0.10"
+data-encoding = "2"
+once_cell = "1"
+arc-swap = "1"
+parking_lot = "0.12"
+futures = "0.3"
+bytes = "1"
+url = "2"
+zeroize = "1"
+
+# Async runtime & networking / HTTP / gRPC / TLS
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["rt", "io"] }
+tokio-stream = "0.1"
+http = "1"
+hyper = { version = "1", features = ["full"] }
+hyper-util = { version = "0.1", features = ["full"] }
+axum = { version = "0.8", features = ["json", "tokio"] }
+tower = { version = "0.5", features = ["util", "timeout"] }
+tower-http = { version = "0.6", features = ["cors", "limit", "trace"] }
+tonic = { version = "0.12", features = ["tls", "transport"] }
+tonic-build = "0.12"
+tonic-reflection = "0.12"
+prost = "0.13"
+prost-types = "0.13"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-pemfile = "2"
+tokio-rustls = "0.26"
+x509-parser = "0.16"
+
+# CLI, logging, filesystem watch, OS rotation
+clap = { version = "4", features = ["derive", "env", "string"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "fmt", "std"] }
+notify = "7"
+flate2 = "1"
+libc = "0.2"
+tempfile = "3"
+dirs = "6"
+
+# Storage backend drivers (external DBs)
+etcd-client = { version = "0.14", features = ["tls"] }
+mongodb = "3"
+bson = "2"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls-ring", "mysql", "json"] }
+
+# Test & benchmark tooling
+criterion = { version = "0.5", features = ["html_reports", "async_tokio"] }
+proptest = "1"
+rcgen = "0.13"
+rand = "0.8"

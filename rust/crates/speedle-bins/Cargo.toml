@@ -1,0 +1,48 @@
+[package]
+name = "speedle-bins"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "speedle-pms"
+path = "src/bin/speedle_pms.rs"
+
+[[bin]]
+name = "speedle-ads"
+path = "src/bin/speedle_ads.rs"
+
+[[bin]]
+name = "spctl"
+path = "src/bin/spctl.rs"
+
+[[bin]]
+name = "speedle-dispatch"
+path = "src/bin/speedle_dispatch.rs"
+
+[dependencies]
+speedle-api.workspace = true
+speedle-pdl.workspace = true
+speedle-eval.workspace = true
+speedle-runtime.workspace = true
+speedle-store-file.workspace = true
+speedle-store-etcd.workspace = true
+speedle-store-mongodb.workspace = true
+speedle-store-mysql.workspace = true
+speedle-svcs.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+tokio.workspace = true
+clap.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+rustls-pemfile.workspace = true
+tracing.workspace = true
+dirs.workspace = true
+libc.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+rcgen.workspace = true
