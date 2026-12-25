@@ -99,6 +99,14 @@ let chinesePages = 0;
     const html = fs.readFileSync(file, 'utf8');
     assert.ok(!html.includes('https://github.com/teramoby/speedle-plus'), `Old GitHub repository URL in ${route}`);
     if (html.includes('<footer class="site-footer">')) {
+      const social = html.match(/<nav class="social"[\s\S]*?<\/nav>/)?.[0] || '';
+      const links = [...social.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]);
+      assert.deepEqual(links.slice(0, 3), [
+        'mailto:contact@speedle.io',
+        'mailto:discuss@lists.speedle.io',
+        'https://groups.google.com/forum/#!forum/speedle-users',
+      ], `Direct contact, mailing list and Google Groups in ${route}`);
+      assert.equal(links.length, 6, `Six community links in ${route}`);
       assert.ok(html.includes('href="https://github.com/teramoby/speedle-engine" aria-label="GitHub"'), `GitHub footer link in ${route}`);
       assert.ok(html.includes(footerLegal(lang)), `Separate license and approved copyright lines in ${route}`);
       assert.ok(!html.includes('footer-sep'), `No legal-line joiner in ${route}`);
@@ -252,7 +260,7 @@ for (const relative of ['playground', 'zh/playground', 'ja/playground', 'ko/play
 for (const name of ['index.html','zh/index.html','ja/index.html','ko/index.html','es/index.html']) {
  assert.equal(read('docs/hugo/static/'+name), read('docs/'+name), `Authoritative homepage ${name}`);
 }
-for (const name of ['css/site.css','css/navigation.css','css/docs.css','js/navigation.js','js/docs.js','img/speedle/Discord.svg','img/speedle/Discord-color.svg','img/speedle/Google-Groups.svg','img/speedle/Google-Groups-NOTICE.txt','img/speedle/Material-Icons-LICENSE.txt']) {
+for (const name of ['css/site.css','css/navigation.css','css/docs.css','js/navigation.js','js/docs.js','img/speedle/Discord.svg','img/speedle/Discord-color.svg','img/speedle/Mailing-list.svg','img/speedle/Google-Groups.svg','img/speedle/Google-Groups-NOTICE.txt','img/speedle/Material-Icons-LICENSE.txt']) {
  assert.equal(read('docs/hugo/static/'+name), read('docs/'+name), `Source/published ${name}`);
 }
 assert.ok(page.includes('<a href="/playground/" aria-current="page">Playground</a>'));
