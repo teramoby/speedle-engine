@@ -434,12 +434,16 @@ the left and three product cards on the right, then a hairline legal bar.
 
 ### 7.2 Social row
 
-- Use these five links, in this order:
+- Use these six links, in this order:
   1. Email — `mailto:contact@speedle.io`
-  2. Google Groups — <https://groups.google.com/forum/#!forum/speedle-users>
-  3. GitHub — <https://github.com/teramoby/speedle-engine>
-  4. Discord — <https://discord.gg/uaY2xVsbbT>
-  5. X — <https://x.com/teramoby>
+  2. Speedle mailing list — `mailto:discuss@lists.speedle.io`
+  3. Google Groups — <https://groups.google.com/forum/#!forum/speedle-users>
+  4. GitHub — <https://github.com/teramoby/speedle-engine>
+  5. Discord — <https://discord.gg/uaY2xVsbbT>
+  6. X — <https://x.com/teramoby>
+- Keep the @ icon for direct contact. Use an envelope for the mailing list.
+  Include the localized list name and `discuss@lists.speedle.io` in both the
+  accessible name and the tooltip.
 - Each is a 36 px × 36 px box, 1 px border, radius 10 px, 20 px icon, gap 8 px;
   the same SVG icons, recoloured only; `aria-label`s as on speedle.io. The
   [X Brand Toolkit](https://about.x.com/en/who-we-are/brand-toolkit) logo uses
