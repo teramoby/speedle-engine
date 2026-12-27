@@ -2,10 +2,12 @@
 #include "speedle.h"
 
 #include <curl/curl.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 typedef struct {
@@ -111,8 +113,17 @@ static void save_config_kv(const char *key, const char *val) {
         snprintf(vals[n], sizeof(vals[n]), "%s", val);
         n++;
     }
-    f = fopen(path, "w");
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (fd < 0) {
+        return;
+    }
+    if (fchmod(fd, 0600) != 0) {
+        close(fd);
+        return;
+    }
+    f = fdopen(fd, "w");
     if (!f) {
+        close(fd);
         return;
     }
     for (int i = 0; i < n; i++) {
