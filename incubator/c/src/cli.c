@@ -272,7 +272,10 @@ int spctl_main(int argc, char **argv) {
                 }
                 st = store_from_json(j);
                 json_decref(j);
-                rc = 0;
+                rc = st ? 0 : -1;
+                if (!st) {
+                    snprintf(err.message, sizeof(err.message), "unable to parse policy file \"%s\"", file);
+                }
             }
             if (rc != 0) {
                 fprintf(stderr, "%s\n", err.message);

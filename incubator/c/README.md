@@ -8,7 +8,8 @@ This directory is a C reimplementation of the Speedle product binaries:
 
 The current pass implements the file store, SPDL parsing, condition evaluation,
 policy evaluation, REST PMS/ADS, and the CLI commands used by the file-store
-external tests.
+external tests. The C servers currently require `--insecure=true` and refuse to
+start when TLS or authentication would otherwise be expected.
 
 ## Build
 

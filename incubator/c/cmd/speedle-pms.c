@@ -19,6 +19,19 @@ static const char *flag_val(int argc, char **argv, const char *name) {
     return NULL;
 }
 
+static int insecure_enabled(int argc, char **argv) {
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--insecure") == 0) {
+            return 1;
+        }
+        if (strncmp(argv[i], "--insecure=", 11) == 0) {
+            const char *v = argv[i] + 11;
+            return strcmp(v, "true") == 0 || strcmp(v, "1") == 0;
+        }
+    }
+    return 0;
+}
+
 int main(int argc, char **argv) {
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--version") == 0) {
@@ -29,6 +42,10 @@ int main(int argc, char **argv) {
     const char *cfg = flag_val(argc, argv, "--config-file");
     if (!cfg) {
         cfg = flag_val(argc, argv, "-k");
+    }
+    if (!insecure_enabled(argc, argv)) {
+        fprintf(stderr, "C rewrite currently requires --insecure=true; TLS and authentication are not implemented\n");
+        return 1;
     }
     const char *endpoint = flag_val(argc, argv, "--endpoint");
     if (!endpoint) {
@@ -61,8 +78,13 @@ int main(int argc, char **argv) {
         /* keep json alive until store opens - copy path */
         char *pathcopy = strdup(path);
         json_decref(j);
+        path = pathcopy;
+        const char *cli_loc = flag_val(argc, argv, "--filestore-loc");
+        if (cli_loc) {
+            path = cli_loc;
+        }
         spdl_error serr = {0};
-        file_store *store = file_store_open(pathcopy, &serr);
+        file_store *store = file_store_open(path, &serr);
         free(pathcopy);
         if (!store) {
             fprintf(stderr, "%s\n", serr.message);
@@ -71,6 +93,10 @@ int main(int argc, char **argv) {
         int rc = pms_serve(store, endpoint);
         file_store_close(store);
         return rc;
+    }
+    const char *cli_loc = flag_val(argc, argv, "--filestore-loc");
+    if (cli_loc) {
+        path = cli_loc;
     }
     spdl_error serr = {0};
     file_store *store = file_store_open(path, &serr);

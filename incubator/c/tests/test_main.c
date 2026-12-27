@@ -146,6 +146,16 @@ static void test_condition(void) {
     CHECK(condexpr_eval_bool("s1==s2", attrs, &result, &err) == 0 && result == 0, "datetime offsets differ");
     CHECK(condexpr_eval_bool("s1 < s2", attrs, &result, &err) == 0 && result == 1, "datetime -07 is earlier instant than -09");
     json_decref(attrs);
+
+    attrs = json_object();
+    CHECK(condexpr_eval_bool("department != 'guest'", attrs, &result, &err) != 0 || result == 0, "missing attribute does not match !=");
+    CHECK(condexpr_eval_bool("clearance > 5", attrs, &result, &err) != 0 || result == 0, "missing attribute does not match >");
+    json_object_set_new(attrs, "authorized", json_string("false"));
+    CHECK(condexpr_eval_bool("authorized", attrs, &result, &err) == 0 && result == 0, "string false is not a boolean true");
+    json_object_set_new(attrs, "x", json_real(-1));
+    CHECK(condexpr_eval_bool("x < 0 || Sqrt(x) > 2", attrs, &result, &err) == 0 && result == 1, "or short-circuits Sqrt");
+    CHECK(condexpr_eval_bool("x > 0 && Sqrt(x) > 2", attrs, &result, &err) == 0 && result == 0, "and short-circuits Sqrt");
+    json_decref(attrs);
 }
 
 static void test_store_eval(void) {
@@ -227,12 +237,171 @@ static void test_subject(void) {
     CHECK(strcmp(buf, "user:alice") == 0, "encode principal without idd");
 }
 
+static void test_reject_null_policy_json(void) {
+    json_t *j = json_loads("{\"name\":\"svc\",\"policies\":[null]}", 0, NULL);
+    CHECK(j != NULL, "parse service json with null policy");
+    spdl_service *svc = service_from_json(j);
+    CHECK(svc == NULL, "reject null policy element");
+    json_decref(j);
+    service_free(svc);
+}
+
+static void test_invalid_json_keeps_store(void) {
+    char path[] = "/tmp/speedle-c-badjson-XXXXXX";
+    int fd = mkstemp(path);
+    CHECK(fd >= 0, "mkstemp bad json");
+    close(fd);
+    FILE *f = fopen(path, "w");
+    fputs("{}", f);
+    fclose(f);
+
+    spdl_error err = {0};
+    file_store *store = file_store_open(path, &err);
+    CHECK(store != NULL, "open store for bad json");
+    spdl_service *svc = calloc(1, sizeof(*svc));
+    svc->name = spdl_strdup("keepme");
+    CHECK(file_store_create_service(store, svc, &err) == 0, "create keepme");
+    service_free(svc);
+
+    f = fopen(path, "w");
+    fputs("this is not json\n", f);
+    fclose(f);
+    CHECK(file_store_reload(store, &err) != 0, "invalid json reload fails");
+    CHECK(file_store_get_service(store, "keepme", &err) != NULL, "previous snapshot retained");
+
+    FILE *rf = fopen(path, "r");
+    char buf[64] = {0};
+    CHECK(rf != NULL, "reopen corrupted file");
+    CHECK(fgets(buf, sizeof(buf), rf) != NULL, "read corrupted file");
+    fclose(rf);
+    CHECK(strcmp(buf, "this is not json\n") == 0, "reload failure does not rewrite file");
+
+    file_store_close(store);
+    unlink(path);
+}
+
+static void test_denied_role_does_not_inherit(void) {
+    char path[] = "/tmp/speedle-c-roledeny-XXXXXX";
+    int fd = mkstemp(path);
+    CHECK(fd >= 0, "mkstemp role deny");
+    close(fd);
+    FILE *f = fopen(path, "w");
+    fputs("{}", f);
+    fclose(f);
+
+    spdl_error err = {0};
+    file_store *store = file_store_open(path, &err);
+    CHECK(store != NULL, "open store for role deny");
+    spdl_service *svc = calloc(1, sizeof(*svc));
+    svc->name = spdl_strdup("app");
+    CHECK(file_store_create_service(store, svc, &err) == 0, "create app");
+    service_free(svc);
+
+    json_error_t jerr;
+    json_t *g = json_loads("{\"effect\":\"grant\",\"roles\":[\"reader\"],\"principals\":[\"user:alice\"]}", 0, &jerr);
+    json_t *d = json_loads("{\"effect\":\"deny\",\"roles\":[\"reader\"],\"principals\":[\"user:alice\"]}", 0, &jerr);
+    json_t *inh = json_loads("{\"effect\":\"grant\",\"roles\":[\"admin\"],\"principals\":[\"role:reader\"]}", 0, &jerr);
+    spdl_role_policy *rp = role_policy_from_json(g);
+    CHECK(file_store_create_role_policy(store, "app", rp, NULL, &err) == 0, "grant reader");
+    role_policy_free(rp);
+    rp = role_policy_from_json(d);
+    CHECK(file_store_create_role_policy(store, "app", rp, NULL, &err) == 0, "deny reader");
+    role_policy_free(rp);
+    rp = role_policy_from_json(inh);
+    CHECK(file_store_create_role_policy(store, "app", rp, NULL, &err) == 0, "reader inherits admin");
+    role_policy_free(rp);
+    json_decref(g);
+    json_decref(d);
+    json_decref(inh);
+
+    spdl_policy *p = NULL;
+    CHECK(pdl_parse_policy("grant role admin get res", "", &p, &err) == 0, "parse admin grant");
+    CHECK(file_store_create_policy(store, "app", p, NULL, &err) == 0, "create admin grant");
+    policy_free(p);
+
+    evaluator *ev = evaluator_new(store);
+    ads_request req = {0};
+    req.service_name = "app";
+    req.resource = "res";
+    req.action = "get";
+    req.subject = calloc(1, sizeof(ads_subject));
+    req.subject->nprincipals = 1;
+    req.subject->principals = calloc(1, sizeof(ads_principal *));
+    req.subject->principals[0] = calloc(1, sizeof(ads_principal));
+    req.subject->principals[0]->type = "user";
+    req.subject->principals[0]->name = "alice";
+    int allowed = 1, reason = 0;
+    evaluator_is_allowed(ev, &req, &allowed, &reason, &err);
+    CHECK(allowed == 0, "denied reader does not inherit admin");
+
+    evaluator_free(ev);
+    free(req.subject->principals[0]);
+    free(req.subject->principals);
+    free(req.subject);
+    file_store_close(store);
+    unlink(path);
+}
+
+static void test_granted_permissions_subtract_deny(void) {
+    char path[] = "/tmp/speedle-c-perms-XXXXXX";
+    int fd = mkstemp(path);
+    CHECK(fd >= 0, "mkstemp perms");
+    close(fd);
+    FILE *f = fopen(path, "w");
+    fputs("{}", f);
+    fclose(f);
+
+    spdl_error err = {0};
+    file_store *store = file_store_open(path, &err);
+    CHECK(store != NULL, "open store for granted permissions");
+    spdl_service *svc = calloc(1, sizeof(*svc));
+    svc->name = spdl_strdup("app");
+    CHECK(file_store_create_service(store, svc, &err) == 0, "create app for perms");
+    service_free(svc);
+
+    spdl_policy *p = NULL;
+    CHECK(pdl_parse_policy("grant user alice read,write book", "g", &p, &err) == 0, "parse grant read,write");
+    CHECK(file_store_create_policy(store, "app", p, NULL, &err) == 0, "create grant read,write");
+    policy_free(p);
+    CHECK(pdl_parse_policy("deny user alice write book", "d", &p, &err) == 0, "parse deny write");
+    CHECK(file_store_create_policy(store, "app", p, NULL, &err) == 0, "create deny write");
+    policy_free(p);
+
+    evaluator *ev = evaluator_new(store);
+    ads_request req = {0};
+    req.service_name = "app";
+    req.subject = calloc(1, sizeof(ads_subject));
+    req.subject->nprincipals = 1;
+    req.subject->principals = calloc(1, sizeof(ads_principal *));
+    req.subject->principals[0] = calloc(1, sizeof(ads_principal));
+    req.subject->principals[0]->type = "user";
+    req.subject->principals[0]->name = "alice";
+    json_t *got = evaluator_granted_permissions(ev, &req, &err);
+    CHECK(got != NULL && json_array_size(got) == 1, "one remaining granted permission");
+    json_t *item = got ? json_array_get(got, 0) : NULL;
+    json_t *acts = item ? json_object_get(item, "actions") : NULL;
+    CHECK(acts && json_array_size(acts) == 1, "deny write leaves one action");
+    CHECK(acts && json_is_string(json_array_get(acts, 0)) && strcmp(json_string_value(json_array_get(acts, 0)), "read") == 0,
+          "remaining action is read");
+    json_decref(got);
+    evaluator_free(ev);
+    free(req.subject->principals[0]);
+    free(req.subject->principals);
+    free(req.subject);
+    file_store_close(store);
+    unlink(path);
+}
+
 int main(void) {
     test_suid();
     test_pdl();
     test_condition();
     test_subject();
     test_store_eval();
+    test_reject_null_policy_json();
+    test_invalid_json_keeps_store();
+    test_denied_role_does_not_inherit();
+    test_granted_permissions_subtract_deny();
     printf("%d passed, %d failed\n", passes, failures);
     return failures ? 1 : 0;
 }

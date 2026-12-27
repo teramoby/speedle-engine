@@ -1,13 +1,18 @@
 #define _GNU_SOURCE
 #include "speedle.h"
 
+#include <arpa/inet.h>
 #include <microhttpd.h>
+#include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/socket.h>
 #include <time.h>
 #include <unistd.h>
+
+#define MAX_BODY_SIZE (1024 * 1024)
 
 typedef struct {
     char *data;
@@ -71,6 +76,61 @@ static json_t *create_metadata(void) {
     return md;
 }
 
+static int name_filter_match(const char *name, const char *filter) {
+    if (!filter || !filter[0]) {
+        return 1;
+    }
+    if (strncmp(filter, "name", 4) != 0) {
+        return 1;
+    }
+    char buf[512];
+    snprintf(buf, sizeof(buf), "%s", filter);
+    char *field = strtok(buf, " ");
+    char *op = strtok(NULL, " ");
+    char *target = strtok(NULL, "");
+    if (!field || !op) {
+        return 1;
+    }
+    if (target) {
+        while (*target == ' ') {
+            target++;
+        }
+        size_t n = strlen(target);
+        if (n >= 2 && ((target[0] == '\'' && target[n - 1] == '\'') || (target[0] == '"' && target[n - 1] == '"'))) {
+            target[n - 1] = 0;
+            target++;
+        }
+    } else {
+        target = "";
+    }
+    const char *nm = name ? name : "";
+    if (strcmp(op, "eq") == 0) {
+        return strcmp(nm, target) == 0;
+    }
+    if (strcmp(op, "co") == 0) {
+        return strstr(nm, target) != NULL;
+    }
+    if (strcmp(op, "sw") == 0) {
+        return strncmp(nm, target, strlen(target)) == 0;
+    }
+    if (strcmp(op, "pr") == 0) {
+        return nm[0] != 0;
+    }
+    if (strcmp(op, "gt") == 0) {
+        return strcmp(nm, target) > 0;
+    }
+    if (strcmp(op, "ge") == 0) {
+        return strcmp(nm, target) >= 0;
+    }
+    if (strcmp(op, "lt") == 0) {
+        return strcmp(nm, target) < 0;
+    }
+    if (strcmp(op, "le") == 0) {
+        return strcmp(nm, target) <= 0;
+    }
+    return 1;
+}
+
 static void split_path(const char *url, char parts[][256], int *n) {
     *n = 0;
     const char *p = url;
@@ -111,7 +171,10 @@ static json_t *parse_body(body_buf *b, spdl_error *err) {
 }
 
 static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *method, const char *url, body_buf *body, server_ctx *ctx) {
-    file_store_reload(ctx->store, NULL);
+    spdl_error reload_err = {0};
+    if (file_store_reload(ctx->store, &reload_err) != 0) {
+        return send_error(conn, &reload_err);
+    }
     char parts[12][256];
     int n = 0;
     split_path(url, parts, &n);
@@ -121,7 +184,6 @@ static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *metho
     }
     spdl_error err = {0};
     const char *filter = MHD_lookup_connection_value(conn, MHD_GET_ARGUMENT_KIND, "filter");
-    (void)filter;
 
     if (strcmp(parts[2], "service") == 0) {
         if (n == 3 && strcmp(method, "GET") == 0) {
@@ -168,6 +230,12 @@ static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *metho
             }
             svc->metadata = md;
             for (int i = 0; i < svc->npolicies; i++) {
+                if (!svc->policies[i]) {
+                    service_free(svc);
+                    err.code = ERR_INVALID;
+                    snprintf(err.message, sizeof(err.message), "failed to decode request body");
+                    return send_error(conn, &err);
+                }
                 if (svc->policies[i]->condition && pdl_condition_check(svc->policies[i]->condition, &err) != 0) {
                     service_free(svc);
                     return send_error(conn, &err);
@@ -178,6 +246,12 @@ static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *metho
                 svc->policies[i]->metadata = json_incref(md);
             }
             for (int i = 0; i < svc->nrole_policies; i++) {
+                if (!svc->role_policies[i]) {
+                    service_free(svc);
+                    err.code = ERR_INVALID;
+                    snprintf(err.message, sizeof(err.message), "failed to decode request body");
+                    return send_error(conn, &err);
+                }
                 if (svc->role_policies[i]->condition && pdl_condition_check(svc->role_policies[i]->condition, &err) != 0) {
                     service_free(svc);
                     return send_error(conn, &err);
@@ -235,6 +309,9 @@ static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *metho
                 }
                 json_t *arr = json_array();
                 for (int i = 0; i < s->npolicies; i++) {
+                    if (!name_filter_match(s->policies[i] ? s->policies[i]->name : NULL, filter)) {
+                        continue;
+                    }
                     json_array_append_new(arr, policy_to_json(s->policies[i]));
                 }
                 enum MHD_Result r = send_json(conn, MHD_HTTP_OK, arr);
@@ -248,6 +325,11 @@ static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *metho
                 }
                 spdl_policy *p = policy_from_json(j);
                 json_decref(j);
+                if (!p) {
+                    err.code = ERR_INVALID;
+                    snprintf(err.message, sizeof(err.message), "failed to decode request body");
+                    return send_error(conn, &err);
+                }
                 if (strcmp(svc, "global") == 0) {
                     policy_free(p);
                     err.code = ERR_INVALID;
@@ -319,6 +401,9 @@ static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *metho
                 }
                 json_t *arr = json_array();
                 for (int i = 0; i < s->nrole_policies; i++) {
+                    if (!name_filter_match(s->role_policies[i] ? s->role_policies[i]->name : NULL, filter)) {
+                        continue;
+                    }
                     json_array_append_new(arr, role_policy_to_json(s->role_policies[i]));
                 }
                 enum MHD_Result r = send_json(conn, MHD_HTTP_OK, arr);
@@ -332,6 +417,11 @@ static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *metho
                 }
                 spdl_role_policy *p = role_policy_from_json(j);
                 json_decref(j);
+                if (!p) {
+                    err.code = ERR_INVALID;
+                    snprintf(err.message, sizeof(err.message), "failed to decode request body");
+                    return send_error(conn, &err);
+                }
                 if (!p->effect || !p->effect[0]) {
                     role_policy_free(p);
                     err.code = ERR_INVALID;
@@ -408,6 +498,11 @@ static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *metho
             }
             spdl_function *f = function_from_json(j);
             json_decref(j);
+            if (!f) {
+                err.code = ERR_INVALID;
+                snprintf(err.message, sizeof(err.message), "failed to decode request body");
+                return send_error(conn, &err);
+            }
             if (f->metadata) {
                 json_decref(f->metadata);
             }
@@ -450,6 +545,9 @@ static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *metho
         spdl_store *st = file_store_snapshot(ctx->store);
         json_t *obj = json_object();
         for (int i = 0; i < st->nservices; i++) {
+            if (!st->services[i] || !st->services[i]->name) {
+                continue;
+            }
             json_t *c = json_object();
             json_object_set_new(c, "policycount", json_integer(st->services[i]->npolicies));
             json_object_set_new(c, "rolePolicycount", json_integer(st->services[i]->nrole_policies));
@@ -477,7 +575,10 @@ static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *metho
 }
 
 static enum MHD_Result handle_ads(struct MHD_Connection *conn, const char *method, const char *url, body_buf *body, server_ctx *ctx) {
-    evaluator_reload(ctx->eval, NULL);
+    spdl_error reload_err = {0};
+    if (evaluator_reload(ctx->eval, &reload_err) != 0) {
+        return send_error(conn, &reload_err);
+    }
     if (strcmp(url, "/healthz") == 0 && strcmp(method, "GET") == 0) {
         json_t *j = json_object();
         json_object_set_new(j, "status", json_string("ok"));
@@ -574,7 +675,22 @@ static enum MHD_Result handler(void *cls, struct MHD_Connection *conn, const cha
     }
     body_buf *b = *con_cls;
     if (*upload_data_size) {
-        b->data = realloc(b->data, b->size + *upload_data_size + 1);
+        if (b->size > MAX_BODY_SIZE || *upload_data_size > MAX_BODY_SIZE - b->size) {
+            *upload_data_size = 0;
+            free(b->data);
+            free(b);
+            *con_cls = NULL;
+            return send_empty(conn, MHD_HTTP_CONTENT_TOO_LARGE);
+        }
+        char *grown = realloc(b->data, b->size + *upload_data_size + 1);
+        if (!grown) {
+            *upload_data_size = 0;
+            free(b->data);
+            free(b);
+            *con_cls = NULL;
+            return send_empty(conn, MHD_HTTP_INTERNAL_SERVER_ERROR);
+        }
+        b->data = grown;
         memcpy(b->data + b->size, upload_data, *upload_data_size);
         b->size += *upload_data_size;
         b->data[b->size] = 0;
@@ -595,17 +711,43 @@ static enum MHD_Result handler(void *cls, struct MHD_Connection *conn, const cha
     return r;
 }
 
-static int parse_port(const char *endpoint, int def) {
+static int parse_endpoint(const char *endpoint, int defport, char *host, size_t host_len, int *port) {
+    *port = defport;
+    snprintf(host, host_len, "0.0.0.0");
+    if (!endpoint || !endpoint[0]) {
+        return 0;
+    }
     const char *colon = strrchr(endpoint, ':');
     if (!colon) {
-        return def;
+        *port = atoi(endpoint);
+        return 0;
     }
-    return atoi(colon + 1);
+    *port = atoi(colon + 1);
+    if (colon != endpoint) {
+        size_t n = (size_t)(colon - endpoint);
+        if (n >= host_len) {
+            n = host_len - 1;
+        }
+        memcpy(host, endpoint, n);
+        host[n] = 0;
+    }
+    return 0;
 }
 
 static int serve(server_ctx *ctx, const char *endpoint, int defport) {
-    int port = parse_port(endpoint, defport);
-    struct MHD_Daemon *d = MHD_start_daemon(MHD_USE_INTERNAL_POLLING_THREAD, (uint16_t)port, NULL, NULL, &handler, ctx, MHD_OPTION_END);
+    char host[128];
+    int port = defport;
+    parse_endpoint(endpoint, defport, host, sizeof(host), &port);
+    struct sockaddr_in addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons((uint16_t)port);
+    if (inet_pton(AF_INET, host, &addr.sin_addr) != 1) {
+        fprintf(stderr, "invalid listen address %s\n", endpoint);
+        return 1;
+    }
+    struct MHD_Daemon *d = MHD_start_daemon(MHD_USE_INTERNAL_POLLING_THREAD, (uint16_t)port, NULL, NULL, &handler, ctx,
+                                            MHD_OPTION_SOCK_ADDR, (struct sockaddr *)&addr, MHD_OPTION_END);
     if (!d) {
         fprintf(stderr, "failed to listen on %s\n", endpoint);
         return 1;

@@ -128,20 +128,37 @@ spdl_policy *policy_from_json(json_t *j) {
         p->condition = spdl_strdup(json_string_value(v));
     }
     json_t *perms = json_object_get(j, "permissions");
+    if (perms && !json_is_array(perms)) {
+        policy_free(p);
+        return NULL;
+    }
     if (json_is_array(perms)) {
         p->npermissions = (int)json_array_size(perms);
         p->permissions = calloc((size_t)p->npermissions, sizeof(spdl_permission *));
         for (int i = 0; i < p->npermissions; i++) {
             p->permissions[i] = permission_from_json(json_array_get(perms, (size_t)i));
+            if (!p->permissions[i]) {
+                policy_free(p);
+                return NULL;
+            }
         }
     }
     json_t *prs = json_object_get(j, "principals");
+    if (prs && !json_is_array(prs)) {
+        policy_free(p);
+        return NULL;
+    }
     if (json_is_array(prs)) {
         p->nprincipal_groups = (int)json_array_size(prs);
         p->principals = calloc((size_t)p->nprincipal_groups, sizeof(char **));
         p->nprincipals = calloc((size_t)p->nprincipal_groups, sizeof(int));
         for (int i = 0; i < p->nprincipal_groups; i++) {
-            p->principals[i] = dup_strv(json_array_get(prs, (size_t)i), &p->nprincipals[i]);
+            json_t *group = json_array_get(prs, (size_t)i);
+            if (!json_is_array(group)) {
+                policy_free(p);
+                return NULL;
+            }
+            p->principals[i] = dup_strv(group, &p->nprincipals[i]);
         }
     }
     json_t *md = json_object_get(j, "metadata");
@@ -386,22 +403,38 @@ spdl_service *service_from_json(json_t *j) {
         s->type = spdl_strdup(json_string_value(v));
     }
     json_t *pols = json_object_get(j, "policies");
+    if (pols && !json_is_array(pols)) {
+        service_free(s);
+        return NULL;
+    }
     if (json_is_array(pols)) {
         s->npolicies = (int)json_array_size(pols);
         s->policies = calloc((size_t)s->npolicies, sizeof(spdl_policy *));
         for (int i = 0; i < s->npolicies; i++) {
             s->policies[i] = policy_from_json(json_array_get(pols, (size_t)i));
+            if (!s->policies[i]) {
+                service_free(s);
+                return NULL;
+            }
         }
     }
     json_t *rps = json_object_get(j, "rolePolicies");
     if (!rps) {
         rps = json_object_get(j, "rolepolicies");
     }
+    if (rps && !json_is_array(rps)) {
+        service_free(s);
+        return NULL;
+    }
     if (json_is_array(rps)) {
         s->nrole_policies = (int)json_array_size(rps);
         s->role_policies = calloc((size_t)s->nrole_policies, sizeof(spdl_role_policy *));
         for (int i = 0; i < s->nrole_policies; i++) {
             s->role_policies[i] = role_policy_from_json(json_array_get(rps, (size_t)i));
+            if (!s->role_policies[i]) {
+                service_free(s);
+                return NULL;
+            }
         }
     }
     json_t *md = json_object_get(j, "metadata");
@@ -458,24 +491,40 @@ void service_free(spdl_service *s) {
 }
 
 spdl_store *store_from_json(json_t *j) {
-    spdl_store *s = calloc(1, sizeof(*s));
     if (!json_is_object(j)) {
-        return s;
+        return NULL;
     }
+    spdl_store *s = calloc(1, sizeof(*s));
     json_t *fns = json_object_get(j, "functions");
+    if (fns && !json_is_array(fns)) {
+        store_free(s);
+        return NULL;
+    }
     if (json_is_array(fns)) {
         s->nfunctions = (int)json_array_size(fns);
         s->functions = calloc((size_t)s->nfunctions, sizeof(spdl_function *));
         for (int i = 0; i < s->nfunctions; i++) {
             s->functions[i] = function_from_json(json_array_get(fns, (size_t)i));
+            if (!s->functions[i]) {
+                store_free(s);
+                return NULL;
+            }
         }
     }
     json_t *svcs = json_object_get(j, "services");
+    if (svcs && !json_is_array(svcs)) {
+        store_free(s);
+        return NULL;
+    }
     if (json_is_array(svcs)) {
         s->nservices = (int)json_array_size(svcs);
         s->services = calloc((size_t)s->nservices, sizeof(spdl_service *));
         for (int i = 0; i < s->nservices; i++) {
             s->services[i] = service_from_json(json_array_get(svcs, (size_t)i));
+            if (!s->services[i]) {
+                store_free(s);
+                return NULL;
+            }
         }
     }
     return s;
@@ -549,6 +598,14 @@ ads_request *ads_request_from_json(json_t *j, spdl_error *err) {
             r->subject->principals = calloc((size_t)r->subject->nprincipals, sizeof(ads_principal *));
             for (int i = 0; i < r->subject->nprincipals; i++) {
                 json_t *pj = json_array_get(prs, (size_t)i);
+                if (!json_is_object(pj)) {
+                    ads_request_free(r);
+                    if (err) {
+                        err->code = ERR_INVALID;
+                        snprintf(err->message, sizeof(err->message), "unable to decode request");
+                    }
+                    return NULL;
+                }
                 ads_principal *p = calloc(1, sizeof(*p));
                 if (json_is_string(v = json_object_get(pj, "type"))) {
                     p->type = spdl_strdup(json_string_value(v));

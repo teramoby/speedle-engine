@@ -58,6 +58,9 @@ static int write_store(file_store *s, spdl_error *err) {
 }
 
 static spdl_service *find_service(spdl_store *st, const char *name) {
+    if (!st) {
+        return NULL;
+    }
     for (int i = 0; i < st->nservices; i++) {
         if (st->services[i] && st->services[i]->name && strcmp(st->services[i]->name, name) == 0) {
             return st->services[i];
@@ -223,29 +226,54 @@ void file_store_close(file_store *s) {
 }
 
 int file_store_reload(file_store *s, spdl_error *err) {
-    store_free(s->data);
-    s->data = NULL;
+    spdl_store *loaded = NULL;
     if (ends_with(s->path, ".spdl")) {
-        return spdl_read_file(s->path, &s->data, err);
-    }
-    json_error_t jerr;
-    json_t *j = json_load_file(s->path, 0, &jerr);
-    if (!j) {
-        /* empty or invalid -> empty store, matching Go warning path loosely */
-        s->data = calloc(1, sizeof(spdl_store));
-        FILE *f = fopen(s->path, "r");
-        if (!f) {
-            if (err) {
-                err->code = ERR_STORE;
-                snprintf(err->message, sizeof(err->message), "unable to open file \"%s\"", s->path);
-            }
+        if (spdl_read_file(s->path, &loaded, err) != 0) {
             return -1;
         }
-        fclose(f);
-        return 0;
+    } else {
+        json_error_t jerr;
+        json_t *j = json_load_file(s->path, 0, &jerr);
+        if (!j) {
+            FILE *f = fopen(s->path, "r");
+            if (!f) {
+                if (err) {
+                    err->code = ERR_STORE;
+                    snprintf(err->message, sizeof(err->message), "unable to open file \"%s\"", s->path);
+                }
+                return -1;
+            }
+            int empty = 1;
+            int ch;
+            while ((ch = fgetc(f)) != EOF) {
+                if (ch != ' ' && ch != '\t' && ch != '\n' && ch != '\r') {
+                    empty = 0;
+                    break;
+                }
+            }
+            fclose(f);
+            if (!empty) {
+                if (err) {
+                    err->code = ERR_STORE;
+                    snprintf(err->message, sizeof(err->message), "unable to parse policy file \"%s\"", s->path);
+                }
+                return -1;
+            }
+            loaded = calloc(1, sizeof(*loaded));
+        } else {
+            loaded = store_from_json(j);
+            json_decref(j);
+            if (!loaded) {
+                if (err) {
+                    err->code = ERR_STORE;
+                    snprintf(err->message, sizeof(err->message), "unable to parse policy file \"%s\"", s->path);
+                }
+                return -1;
+            }
+        }
     }
-    s->data = store_from_json(j);
-    json_decref(j);
+    store_free(s->data);
+    s->data = loaded;
     return 0;
 }
 

@@ -30,6 +30,7 @@ typedef struct {
     spdl_error *err;
     int failed;
     int compile_only;
+    int skip_eval;
 } parser;
 
 static void value_free(value *v) {
@@ -69,11 +70,28 @@ static value *v_str(const char *s) {
 }
 
 static void fail(parser *p, const char *msg) {
+    if (p->skip_eval) {
+        return;
+    }
     if (!p->failed && p->err) {
         p->err->code = ERR_INVALID;
         snprintf(p->err->message, sizeof(p->err->message), "%s", msg);
     }
     p->failed = 1;
+}
+
+static int require_bool(parser *p, value *v, int *out) {
+    if (p->compile_only || p->skip_eval) {
+        *out = (v && v->kind == V_BOOL) ? v->b : 0;
+        return 0;
+    }
+    if (!v || v->kind != V_BOOL) {
+        fail(p, "logical operator requires a boolean");
+        *out = 0;
+        return -1;
+    }
+    *out = v->b;
+    return 0;
 }
 
 static void skip(parser *p) {
@@ -188,22 +206,6 @@ static value *from_json(json_t *j) {
     return v_null();
 }
 
-static int truthy(value *v) {
-    if (!v) {
-        return 0;
-    }
-    if (v->kind == V_BOOL) {
-        return v->b;
-    }
-    if (v->kind == V_NUM) {
-        return v->n != 0;
-    }
-    if (v->kind == V_STR) {
-        return v->s && v->s[0];
-    }
-    return 0;
-}
-
 static value *parse_expr(parser *p);
 static int cmp_values(value *a, value *b, int *out);
 
@@ -221,7 +223,9 @@ static value *call_func(parser *p, const char *name, value **args, int nargs) {
             return v_null();
         }
         if (args[0]->n < 0) {
-            fail(p, "Usage: Sqrt(x)");
+            if (!p->skip_eval) {
+                fail(p, "Usage: Sqrt(x)");
+            }
             return v_null();
         }
         return v_num(sqrt(args[0]->n));
@@ -442,7 +446,9 @@ static value *parse_unary(parser *p) {
     skip(p);
     if (eat(p, "!")) {
         value *v = parse_unary(p);
-        value *r = v_bool(!truthy(v));
+        int b = 0;
+        require_bool(p, v, &b);
+        value *r = v_bool(!b);
         value_free(v);
         return r;
     }
@@ -573,8 +579,7 @@ static int cmp_values(value *a, value *b, int *out) {
         return 0;
     }
     if (a->kind == V_NULL || b->kind == V_NULL) {
-        *out = (a->kind == b->kind) ? 0 : 1;
-        return 0;
+        return -1;
     }
     return -1;
 }
@@ -597,7 +602,7 @@ static value *parse_cmp(parser *p) {
             } else if (strcmp(ops[i], "==") == 0) {
                 res = ok && c == 0;
             } else if (strcmp(ops[i], "!=") == 0) {
-                res = !ok || c != 0;
+                res = ok && c != 0;
             } else if (strcmp(ops[i], ">") == 0) {
                 res = ok && c > 0;
             } else if (strcmp(ops[i], "<") == 0) {
@@ -672,11 +677,24 @@ static value *parse_cmp(parser *p) {
 static value *parse_and(parser *p) {
     value *left = parse_cmp(p);
     while (eat(p, "&&")) {
+        int lb = 0;
+        int left_ok = require_bool(p, left, &lb) == 0;
+        if (!p->compile_only && !p->skip_eval && left_ok && !lb) {
+            int old = p->skip_eval;
+            p->skip_eval = 1;
+            value *right = parse_cmp(p);
+            p->skip_eval = old;
+            value_free(left);
+            value_free(right);
+            left = v_bool(0);
+            continue;
+        }
         value *right = parse_cmp(p);
-        int r = truthy(left) && truthy(right);
+        int rb = 0;
+        require_bool(p, right, &rb);
         value_free(left);
         value_free(right);
-        left = v_bool(r);
+        left = v_bool(left_ok && lb && rb);
     }
     return left;
 }
@@ -684,11 +702,24 @@ static value *parse_and(parser *p) {
 static value *parse_or(parser *p) {
     value *left = parse_and(p);
     while (eat(p, "||")) {
+        int lb = 0;
+        int left_ok = require_bool(p, left, &lb) == 0;
+        if (!p->compile_only && !p->skip_eval && left_ok && lb) {
+            int old = p->skip_eval;
+            p->skip_eval = 1;
+            value *right = parse_and(p);
+            p->skip_eval = old;
+            value_free(left);
+            value_free(right);
+            left = v_bool(1);
+            continue;
+        }
         value *right = parse_and(p);
-        int r = truthy(left) || truthy(right);
+        int rb = 0;
+        require_bool(p, right, &rb);
         value_free(left);
         value_free(right);
-        left = v_bool(r);
+        left = v_bool((left_ok && lb) || rb);
     }
     return left;
 }
@@ -743,7 +774,7 @@ int condexpr_eval_bool(const char *expr, json_t *attrs, int *result, spdl_error 
         value_free(v);
         return -1;
     }
-    *result = truthy(v);
+    *result = (v && v->kind == V_BOOL && v->b) ? 1 : 0;
     value_free(v);
     return 0;
 }

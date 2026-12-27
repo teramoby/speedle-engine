@@ -93,6 +93,9 @@ static int match_resource_action(spdl_policy *p, const char *resource, const cha
     }
     for (int i = 0; i < p->npermissions; i++) {
         spdl_permission *perm = p->permissions[i];
+        if (!perm) {
+            continue;
+        }
         int res_ok = 0;
         if ((!perm->resource || !perm->resource[0]) && (!perm->resource_expression || !perm->resource_expression[0])) {
             res_ok = 1;
@@ -238,7 +241,7 @@ static spdl_service *find_svc(spdl_store *st, const char *name) {
         return NULL;
     }
     for (int i = 0; i < st->nservices; i++) {
-        if (st->services[i]->name && strcmp(st->services[i]->name, name) == 0) {
+        if (st->services[i] && st->services[i]->name && strcmp(st->services[i]->name, name) == 0) {
             return st->services[i];
         }
     }
@@ -252,7 +255,7 @@ static void grant_roles_from_service(spdl_service *svc, char **subject, int ns, 
     }
     for (int i = 0; i < svc->nrole_policies; i++) {
         spdl_role_policy *rp = svc->role_policies[i];
-        if (!match_role_principals(subject, ns, rp) || !match_role_resource(rp, resource) || !cond_ok(rp->condition, attrs)) {
+        if (!rp || !match_role_principals(subject, ns, rp) || !match_role_resource(rp, resource) || !cond_ok(rp->condition, attrs)) {
             continue;
         }
         for (int r = 0; r < rp->nroles; r++) {
@@ -276,6 +279,17 @@ static void resolve_roles(spdl_store *st, ads_request *req, char ***subject, int
     grant_roles_from_service(svc, *subject, *ns, req->resource, attrs, &roles, &nroles, &denied, &ndenied);
     grant_roles_from_service(global, *subject, *ns, req->resource, attrs, &roles, &nroles, &denied, &ndenied);
 
+    /* Denied roles must not participate in inheritance. */
+    int kept = 0;
+    for (int i = 0; i < nroles; i++) {
+        if (str_in(denied, ndenied, roles[i])) {
+            free(roles[i]);
+        } else {
+            roles[kept++] = roles[i];
+        }
+    }
+    nroles = kept;
+
     /* role inheritance: roles granted to already granted roles */
     int changed = 1;
     while (changed) {
@@ -287,12 +301,18 @@ static void resolve_roles(spdl_store *st, ads_request *req, char ***subject, int
             snprintf(buf, sizeof(buf), "role:%s", roles[i]);
             add_principal(&extra_subj, &nextra, buf);
         }
-        char **before = NULL;
-        int nbefore = nroles;
-        (void)before;
         int old = nroles;
         grant_roles_from_service(svc, extra_subj, nextra, req->resource, attrs, &roles, &nroles, &denied, &ndenied);
         grant_roles_from_service(global, extra_subj, nextra, req->resource, attrs, &roles, &nroles, &denied, &ndenied);
+        kept = 0;
+        for (int i = 0; i < nroles; i++) {
+            if (str_in(denied, ndenied, roles[i])) {
+                free(roles[i]);
+            } else {
+                roles[kept++] = roles[i];
+            }
+        }
+        nroles = kept;
         if (nroles != old) {
             changed = 1;
         }
@@ -300,19 +320,15 @@ static void resolve_roles(spdl_store *st, ads_request *req, char ***subject, int
             free(extra_subj[i]);
         }
         free(extra_subj);
-        (void)nbefore;
     }
 
-    /* deny overwrite */
     char **final_roles = NULL;
     int nfinal = 0;
     for (int i = 0; i < nroles; i++) {
-        if (!str_in(denied, ndenied, roles[i])) {
-            add_principal(&final_roles, &nfinal, roles[i]);
-            char buf[256];
-            snprintf(buf, sizeof(buf), "role:%s", roles[i]);
-            add_principal(subject, ns, buf);
-        }
+        add_principal(&final_roles, &nfinal, roles[i]);
+        char buf[256];
+        snprintf(buf, sizeof(buf), "role:%s", roles[i]);
+        add_principal(subject, ns, buf);
     }
     for (int i = 0; i < nroles; i++) {
         free(roles[i]);
@@ -355,6 +371,9 @@ int evaluator_is_allowed(evaluator *e, ads_request *req, int *allowed, int *reas
     int grant = 0, deny = 0;
     for (int i = 0; i < svc->npolicies; i++) {
         spdl_policy *p = svc->policies[i];
+        if (!p) {
+            continue;
+        }
         if (!match_policy_principals(subject, ns, p)) {
             continue;
         }
@@ -442,10 +461,57 @@ json_t *evaluator_granted_roles(evaluator *e, ads_request *req, spdl_error *err)
     return arr;
 }
 
+typedef struct {
+    char *resource;
+    char *resource_expression;
+    char **actions;
+    int nactions;
+} perm_item;
+
+static void perm_item_free(perm_item *p) {
+    if (!p) {
+        return;
+    }
+    free(p->resource);
+    free(p->resource_expression);
+    for (int i = 0; i < p->nactions; i++) {
+        free(p->actions[i]);
+    }
+    free(p->actions);
+}
+
+static void perm_list_add(perm_item **list, int *n, spdl_permission *perm) {
+    *list = realloc(*list, (size_t)(*n + 1) * sizeof(perm_item));
+    perm_item *dst = &(*list)[*n];
+    memset(dst, 0, sizeof(*dst));
+    dst->resource = perm->resource ? spdl_strdup(perm->resource) : NULL;
+    dst->resource_expression = perm->resource_expression ? spdl_strdup(perm->resource_expression) : NULL;
+    dst->nactions = perm->nactions;
+    if (perm->nactions > 0) {
+        dst->actions = calloc((size_t)perm->nactions, sizeof(char *));
+        for (int i = 0; i < perm->nactions; i++) {
+            dst->actions[i] = spdl_strdup(perm->actions[i] ? perm->actions[i] : "");
+        }
+    }
+    (*n)++;
+}
+
+static int deny_covers_resource(const perm_item *deny, const char *resource) {
+    int has_res = deny->resource && deny->resource[0];
+    int has_expr = deny->resource_expression && deny->resource_expression[0];
+    if (!has_res && !has_expr) {
+        return 1;
+    }
+    if (has_expr && resource && regex_match(deny->resource_expression, resource)) {
+        return 1;
+    }
+    if (has_res && resource && strcmp(deny->resource, resource) == 0) {
+        return 1;
+    }
+    return 0;
+}
+
 json_t *evaluator_granted_permissions(evaluator *e, ads_request *req, spdl_error *err) {
-    int allowed = 0, reason = 0;
-    (void)allowed;
-    (void)reason;
     file_store_reload(e->store, NULL);
     spdl_store *st = file_store_snapshot(e->store);
     spdl_service *svc = find_svc(st, req->service_name);
@@ -465,29 +531,102 @@ json_t *evaluator_granted_permissions(evaluator *e, ads_request *req, spdl_error
     char **roles = NULL;
     int nroles = 0;
     resolve_roles(st, req, &subject, &ns, attrs, &roles, &nroles);
+
+    perm_item *granted = NULL, *denied = NULL;
+    int ngranted = 0, ndenied = 0;
+    int deny_all = 0;
     for (int i = 0; i < svc->npolicies; i++) {
         spdl_policy *p = svc->policies[i];
-        if (!p->effect || strcasecmp(p->effect, "grant") != 0) {
+        if (!p || !match_policy_principals(subject, ns, p) || !cond_ok(p->condition, attrs)) {
             continue;
         }
-        if (!match_policy_principals(subject, ns, p) || !cond_ok(p->condition, attrs)) {
-            continue;
+        int is_deny = p->effect && strcasecmp(p->effect, "deny") == 0;
+        if (is_deny && p->npermissions == 0) {
+            deny_all = 1;
+            break;
         }
         for (int k = 0; k < p->npermissions; k++) {
             spdl_permission *perm = p->permissions[k];
-            if (!perm->resource || !perm->resource[0]) {
+            if (!perm) {
                 continue;
             }
-            json_t *item = json_object();
-            json_object_set_new(item, "resource", json_string(perm->resource));
-            json_t *acts = json_array();
-            for (int a = 0; a < perm->nactions; a++) {
-                json_array_append_new(acts, json_string(perm->actions[a]));
+            if (is_deny) {
+                perm_list_add(&denied, &ndenied, perm);
+            } else if (perm->resource && perm->resource[0]) {
+                perm_list_add(&granted, &ngranted, perm);
             }
-            json_object_set_new(item, "actions", acts);
-            json_array_append_new(arr, item);
         }
     }
+
+    if (!deny_all) {
+        for (int i = 0; i < ngranted; i++) {
+            perm_item cur = granted[i];
+            char **kept = NULL;
+            int nkept = cur.nactions;
+            if (nkept > 0) {
+                kept = calloc((size_t)nkept, sizeof(char *));
+                for (int a = 0; a < nkept; a++) {
+                    kept[a] = spdl_strdup(cur.actions[a]);
+                }
+            }
+            int dropped = 0;
+            for (int d = 0; d < ndenied && !dropped; d++) {
+                if (!deny_covers_resource(&denied[d], cur.resource)) {
+                    continue;
+                }
+                if (denied[d].nactions == 0) {
+                    dropped = 1;
+                    break;
+                }
+                int next_n = 0;
+                char **next = NULL;
+                for (int a = 0; a < nkept; a++) {
+                    int action_denied = 0;
+                    for (int da = 0; da < denied[d].nactions; da++) {
+                        if (kept[a] && denied[d].actions[da] && strcmp(kept[a], denied[d].actions[da]) == 0) {
+                            action_denied = 1;
+                            break;
+                        }
+                    }
+                    if (!action_denied) {
+                        next = realloc(next, (size_t)(next_n + 1) * sizeof(char *));
+                        next[next_n++] = kept[a];
+                    } else {
+                        free(kept[a]);
+                    }
+                }
+                free(kept);
+                kept = next;
+                nkept = next_n;
+                if (nkept == 0) {
+                    dropped = 1;
+                }
+            }
+            if (!dropped) {
+                json_t *item = json_object();
+                json_object_set_new(item, "resource", json_string(cur.resource ? cur.resource : ""));
+                json_t *acts = json_array();
+                for (int a = 0; a < nkept; a++) {
+                    json_array_append_new(acts, json_string(kept[a]));
+                }
+                json_object_set_new(item, "actions", acts);
+                json_array_append_new(arr, item);
+            }
+            for (int a = 0; a < nkept; a++) {
+                free(kept[a]);
+            }
+            free(kept);
+        }
+    }
+
+    for (int i = 0; i < ngranted; i++) {
+        perm_item_free(&granted[i]);
+    }
+    free(granted);
+    for (int i = 0; i < ndenied; i++) {
+        perm_item_free(&denied[i]);
+    }
+    free(denied);
     json_decref(attrs);
     for (int i = 0; i < ns; i++) {
         free(subject[i]);
