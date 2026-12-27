@@ -16,14 +16,14 @@ Requires `libjansson-dev`, `libmicrohttpd-dev`, `libcurl4-openssl-dev`,
 `libssl-dev`, and `libpcre2-dev`.
 
 ```
-cd c
+cd incubator/c
 make all test
 ```
 
 ## Verify with existing external tests
 
 ```
-c/scripts/run-external-file-tests.sh
+incubator/c/scripts/run-external-file-tests.sh
 ```
 
 That script installs the C binaries into `$GOPATH/bin` and runs the existing

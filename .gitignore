@@ -8,11 +8,11 @@ coverage.out
 coverage-cli.out
 
 # C rewrite build outputs
-c/*.o
-c/src/*.o
-c/cmd/*.o
-c/tests/*.o
-c/speedle-pms
-c/speedle-ads
-c/spctl
-c/speedle-unit-tests
+incubator/c/*.o
+incubator/c/src/*.o
+incubator/c/cmd/*.o
+incubator/c/tests/*.o
+incubator/c/speedle-pms
+incubator/c/speedle-ads
+incubator/c/spctl
+incubator/c/speedle-unit-tests

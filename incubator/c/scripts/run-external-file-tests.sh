@@ -2,8 +2,8 @@
 # Build C binaries, install them where the existing Go runtime tests look,
 # then run the file-store external suites that start PMS/ADS and talk HTTP/CLI.
 set -euo pipefail
-root=$(cd "$(dirname "$0")/../.." && pwd)
-cd "$root/c"
+root=$(cd "$(dirname "$0")/../../.." && pwd)
+cd "$root/incubator/c"
 make all test
 gopath=${GOPATH:-$(go env GOPATH)}
 mkdir -p "$gopath/bin"
