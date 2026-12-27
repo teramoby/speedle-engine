@@ -38,12 +38,18 @@ static int http_status(int code) {
     }
 }
 
+static void add_cors_headers(struct MHD_Response *resp) {
+    MHD_add_response_header(resp, "Access-Control-Allow-Origin", "*");
+    MHD_add_response_header(resp, "Access-Control-Allow-Methods", "GET, HEAD, POST, DELETE, OPTIONS");
+    MHD_add_response_header(resp, "Access-Control-Allow-Headers", "X-Requested-With, Content-Type");
+}
+
 static enum MHD_Result send_json(struct MHD_Connection *conn, int status, json_t *j) {
     char *text = j ? json_dumps(j, JSON_COMPACT) : NULL;
     struct MHD_Response *resp = MHD_create_response_from_buffer(
         text ? strlen(text) : 0, text ? text : (void *)"", MHD_RESPMEM_MUST_COPY);
     MHD_add_response_header(resp, "Content-Type", "application/json; charset=UTF-8");
-    MHD_add_response_header(resp, "Access-Control-Allow-Origin", "*");
+    add_cors_headers(resp);
     enum MHD_Result ret = MHD_queue_response(conn, (unsigned int)status, resp);
     MHD_destroy_response(resp);
     free(text);
@@ -52,6 +58,7 @@ static enum MHD_Result send_json(struct MHD_Connection *conn, int status, json_t
 
 static enum MHD_Result send_empty(struct MHD_Connection *conn, int status) {
     struct MHD_Response *resp = MHD_create_response_from_buffer(0, (void *)"", MHD_RESPMEM_PERSISTENT);
+    add_cors_headers(resp);
     enum MHD_Result ret = MHD_queue_response(conn, (unsigned int)status, resp);
     MHD_destroy_response(resp);
     return ret;
@@ -562,6 +569,7 @@ static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *metho
         if (strcmp(method, "GET") == 0) {
             struct MHD_Response *resp = MHD_create_response_from_buffer(2, (void *)"[]", MHD_RESPMEM_PERSISTENT);
             MHD_add_response_header(resp, "Content-Type", "application/json; charset=UTF-8");
+            add_cors_headers(resp);
             enum MHD_Result r = MHD_queue_response(conn, MHD_HTTP_OK, resp);
             MHD_destroy_response(resp);
             return r;
@@ -634,6 +642,7 @@ static enum MHD_Result handle_ads(struct MHD_Connection *conn, const char *metho
             ads_request_free(req);
             struct MHD_Response *resp = MHD_create_response_from_buffer(2, (void *)"[]", MHD_RESPMEM_PERSISTENT);
             MHD_add_response_header(resp, "Content-Type", "application/json; charset=UTF-8");
+            add_cors_headers(resp);
             ret = MHD_queue_response(conn, MHD_HTTP_OK, resp);
             MHD_destroy_response(resp);
             return ret;
@@ -651,6 +660,7 @@ static enum MHD_Result handle_ads(struct MHD_Connection *conn, const char *metho
             ads_request_free(req);
             struct MHD_Response *resp = MHD_create_response_from_buffer(2, (void *)"[]", MHD_RESPMEM_PERSISTENT);
             MHD_add_response_header(resp, "Content-Type", "application/json; charset=UTF-8");
+            add_cors_headers(resp);
             ret = MHD_queue_response(conn, MHD_HTTP_OK, resp);
             MHD_destroy_response(resp);
             return ret;

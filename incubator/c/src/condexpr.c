@@ -134,6 +134,19 @@ static int parse_datetime(const char *s, double *out) {
             continue;
         }
         int offset = 0;
+        double frac = 0;
+        if (*end == '.') {
+            end++;
+            if (!isdigit((unsigned char)*end)) {
+                continue;
+            }
+            double scale = 0.1;
+            while (isdigit((unsigned char)*end)) {
+                frac += (double)(*end - '0') * scale;
+                scale *= 0.1;
+                end++;
+            }
+        }
         if (*end == 'Z' || *end == 'z') {
             end++;
         } else if (*end == '+' || *end == '-') {
@@ -152,7 +165,7 @@ static int parse_datetime(const char *s, double *out) {
         tm.tm_isdst = 0;
         time_t t = timegm(&tm);
         if (t != (time_t)-1) {
-            *out = (double)(t - offset);
+            *out = (double)(t - offset) + frac;
             return 1;
         }
     }
@@ -265,6 +278,10 @@ static value *call_func(parser *p, const char *name, value **args, int nargs) {
             }
         }
         if (strcasecmp(name, "Sum") == 0) {
+            if (!isfinite(acc)) {
+                fail(p, "Sum result is not finite");
+                return v_null();
+            }
             return v_num(nargs ? acc : 0);
         }
         if (strcasecmp(name, "Avg") == 0) {
@@ -282,9 +299,6 @@ static value *call_func(parser *p, const char *name, value **args, int nargs) {
         }
         value *a = args[0];
         value *b = args[1];
-        if (a->kind == V_NULL && b->kind == V_NULL) {
-            return v_bool(1);
-        }
         if (a->kind != V_ARR || b->kind != V_ARR) {
             return v_bool(0);
         }
@@ -770,7 +784,11 @@ int condexpr_eval_bool(const char *expr, json_t *attrs, int *result, spdl_error 
     parser p = {.src = expr, .i = 0, .attrs = attrs, .err = err, .failed = 0, .compile_only = 0};
     value *v = parse_expr(&p);
     skip(&p);
-    if (p.failed) {
+    if (p.failed || p.src[p.i] != 0) {
+        if (err && !p.failed) {
+            err->code = ERR_INVALID;
+            snprintf(err->message, sizeof(err->message), "Unexpected trailing input");
+        }
         value_free(v);
         return -1;
     }

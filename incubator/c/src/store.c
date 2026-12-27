@@ -32,9 +32,7 @@ static int write_store(file_store *s, spdl_error *err) {
         return -1;
     }
     char tmp[4096];
-    snprintf(tmp, sizeof(tmp), "%s.tmp.%d", s->path, getpid());
-    FILE *f = fopen(tmp, "w");
-    if (!f) {
+    if (snprintf(tmp, sizeof(tmp), "%s.tmp.XXXXXX", s->path) >= (int)sizeof(tmp)) {
         free(text);
         if (err) {
             err->code = ERR_STORE;
@@ -42,10 +40,42 @@ static int write_store(file_store *s, spdl_error *err) {
         }
         return -1;
     }
-    fputs(text, f);
-    fputc('\n', f);
-    fclose(f);
+    int fd = mkstemp(tmp);
+    if (fd < 0) {
+        free(text);
+        if (err) {
+            err->code = ERR_STORE;
+            snprintf(err->message, sizeof(err->message), "create temporary policy file");
+        }
+        return -1;
+    }
+    FILE *f = fdopen(fd, "w");
+    if (!f) {
+        close(fd);
+        unlink(tmp);
+        free(text);
+        if (err) {
+            err->code = ERR_STORE;
+            snprintf(err->message, sizeof(err->message), "create temporary policy file");
+        }
+        return -1;
+    }
+    int write_failed = 0;
+    if (fputs(text, f) == EOF || fputc('\n', f) == EOF || fflush(f) != 0) {
+        write_failed = 1;
+    }
+    if (fclose(f) != 0) {
+        write_failed = 1;
+    }
     free(text);
+    if (write_failed) {
+        unlink(tmp);
+        if (err) {
+            err->code = ERR_STORE;
+            snprintf(err->message, sizeof(err->message), "write temporary policy file");
+        }
+        return -1;
+    }
     if (rename(tmp, s->path) != 0) {
         unlink(tmp);
         if (err) {

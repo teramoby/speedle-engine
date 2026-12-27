@@ -81,6 +81,12 @@ spdl_permission *permission_from_json(json_t *j) {
     if (json_is_string(re)) {
         p->resource_expression = spdl_strdup(json_string_value(re));
     }
+    if (acts && !json_is_array(acts)) {
+        free(p->resource);
+        free(p->resource_expression);
+        free(p);
+        return NULL;
+    }
     p->actions = dup_strv(acts, &p->nactions);
     return p;
 }
@@ -241,13 +247,25 @@ spdl_role_policy *role_policy_from_json(json_t *j) {
     if (json_is_string(v = json_object_get(j, "condition"))) {
         p->condition = spdl_strdup(json_string_value(v));
     }
-    p->roles = dup_strv(json_object_get(j, "roles"), &p->nroles);
-    p->principals = dup_strv(json_object_get(j, "principals"), &p->nprincipals);
-    p->resources = dup_strv(json_object_get(j, "resources"), &p->nresources);
+    json_t *roles = json_object_get(j, "roles");
+    json_t *principals = json_object_get(j, "principals");
+    json_t *resources = json_object_get(j, "resources");
     json_t *rex = json_object_get(j, "resourceExpressions");
     if (!rex) {
         rex = json_object_get(j, "resourceexpressions");
     }
+    if ((roles && !json_is_array(roles)) || (principals && !json_is_array(principals)) ||
+        (resources && !json_is_array(resources)) || (rex && !json_is_array(rex))) {
+        free(p->id);
+        free(p->name);
+        free(p->effect);
+        free(p->condition);
+        free(p);
+        return NULL;
+    }
+    p->roles = dup_strv(roles, &p->nroles);
+    p->principals = dup_strv(principals, &p->nprincipals);
+    p->resources = dup_strv(resources, &p->nresources);
     p->resource_expressions = dup_strv(rex, &p->nresource_expressions);
     json_t *md = json_object_get(j, "metadata");
     if (json_is_object(md)) {

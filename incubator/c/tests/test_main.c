@@ -148,6 +148,12 @@ static void test_condition(void) {
     json_decref(attrs);
 
     attrs = json_object();
+    json_object_set_new(attrs, "s1", json_string("2024-01-02T03:04:05.5Z"));
+    json_object_set_new(attrs, "s2", json_string("2024-01-02T03:04:05Z"));
+    CHECK(condexpr_eval_bool("s1 > s2", attrs, &result, &err) == 0 && result == 1, "fractional RFC3339 datetime compares");
+    json_decref(attrs);
+
+    attrs = json_object();
     CHECK(condexpr_eval_bool("department != 'guest'", attrs, &result, &err) != 0 || result == 0, "missing attribute does not match !=");
     CHECK(condexpr_eval_bool("clearance > 5", attrs, &result, &err) != 0 || result == 0, "missing attribute does not match >");
     json_object_set_new(attrs, "authorized", json_string("false"));
@@ -155,6 +161,14 @@ static void test_condition(void) {
     json_object_set_new(attrs, "x", json_real(-1));
     CHECK(condexpr_eval_bool("x < 0 || Sqrt(x) > 2", attrs, &result, &err) == 0 && result == 1, "or short-circuits Sqrt");
     CHECK(condexpr_eval_bool("x > 0 && Sqrt(x) > 2", attrs, &result, &err) == 0 && result == 0, "and short-circuits Sqrt");
+    json_decref(attrs);
+
+    attrs = json_object();
+    CHECK(condexpr_eval_bool("IsSubSet(a, b)", attrs, &result, &err) == 0 && result == 0, "missing IsSubSet inputs do not match");
+    json_object_set_new(attrs, "x", json_real(1e308));
+    CHECK(condexpr_eval_bool("Sum(x, x) > 0", attrs, &result, &err) != 0 || result == 0, "overflowing Sum does not match");
+    json_object_set_new(attrs, "isAdmin", json_true());
+    CHECK(condexpr_eval_bool("isAdmin ? false : true", attrs, &result, &err) != 0, "unconsumed ternary input is rejected");
     json_decref(attrs);
 }
 
@@ -244,6 +258,14 @@ static void test_reject_null_policy_json(void) {
     CHECK(svc == NULL, "reject null policy element");
     json_decref(j);
     service_free(svc);
+
+    j = json_loads("{\"effect\":\"grant\",\"permissions\":[{\"resource\":\"book\",\"actions\":\"read\"}]}", 0, NULL);
+    CHECK(policy_from_json(j) == NULL, "reject scalar permission actions");
+    json_decref(j);
+
+    j = json_loads("{\"effect\":\"grant\",\"roles\":[\"reader\"],\"principals\":\"user:alice\"}", 0, NULL);
+    CHECK(role_policy_from_json(j) == NULL, "reject scalar role-policy principals");
+    json_decref(j);
 }
 
 static void test_invalid_json_keeps_store(void) {
@@ -392,6 +414,53 @@ static void test_granted_permissions_subtract_deny(void) {
     unlink(path);
 }
 
+static void test_unknown_effect_is_ignored(void) {
+    char path[] = "/tmp/speedle-c-effect-XXXXXX";
+    int fd = mkstemp(path);
+    CHECK(fd >= 0, "mkstemp effect");
+    close(fd);
+    FILE *f = fopen(path, "w");
+    fputs("{}", f);
+    fclose(f);
+
+    spdl_error err = {0};
+    file_store *store = file_store_open(path, &err);
+    CHECK(store != NULL, "open store for unknown effect");
+    spdl_service *svc = calloc(1, sizeof(*svc));
+    svc->name = spdl_strdup("app");
+    CHECK(file_store_create_service(store, svc, &err) == 0, "create app for unknown effect");
+    service_free(svc);
+
+    json_t *j = json_loads("{\"effect\":\"grnat\",\"principals\":[[\"user:alice\"]],\"permissions\":[{\"resource\":\"book\",\"actions\":[\"read\"]}]}", 0, NULL);
+    spdl_policy *p = policy_from_json(j);
+    CHECK(p != NULL, "decode unknown effect policy");
+    CHECK(file_store_create_policy(store, "app", p, NULL, &err) == 0, "store unknown effect policy");
+    policy_free(p);
+    json_decref(j);
+
+    evaluator *ev = evaluator_new(store);
+    ads_request req = {0};
+    req.service_name = "app";
+    req.resource = "book";
+    req.action = "read";
+    req.subject = calloc(1, sizeof(ads_subject));
+    req.subject->nprincipals = 1;
+    req.subject->principals = calloc(1, sizeof(ads_principal *));
+    req.subject->principals[0] = calloc(1, sizeof(ads_principal));
+    req.subject->principals[0]->type = "user";
+    req.subject->principals[0]->name = "alice";
+    int allowed = 1, reason = 0;
+    evaluator_is_allowed(ev, &req, &allowed, &reason, &err);
+    CHECK(allowed == 0, "unknown effect does not grant");
+
+    evaluator_free(ev);
+    free(req.subject->principals[0]);
+    free(req.subject->principals);
+    free(req.subject);
+    file_store_close(store);
+    unlink(path);
+}
+
 int main(void) {
     test_suid();
     test_pdl();
@@ -402,6 +471,7 @@ int main(void) {
     test_invalid_json_keeps_store();
     test_denied_role_does_not_inherit();
     test_granted_permissions_subtract_deny();
+    test_unknown_effect_is_ignored();
     printf("%d passed, %d failed\n", passes, failures);
     return failures ? 1 : 0;
 }

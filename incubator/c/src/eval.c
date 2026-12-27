@@ -261,7 +261,7 @@ static void grant_roles_from_service(spdl_service *svc, char **subject, int ns, 
         for (int r = 0; r < rp->nroles; r++) {
             if (rp->effect && strcasecmp(rp->effect, "deny") == 0) {
                 add_principal(denied, ndenied, rp->roles[r]);
-            } else {
+            } else if (rp->effect && strcasecmp(rp->effect, "grant") == 0) {
                 add_principal(roles, nroles, rp->roles[r]);
             }
         }
@@ -343,7 +343,6 @@ static void resolve_roles(spdl_store *st, ads_request *req, char ***subject, int
 }
 
 int evaluator_is_allowed(evaluator *e, ads_request *req, int *allowed, int *reason, spdl_error *err) {
-    file_store_reload(e->store, NULL);
     spdl_store *st = file_store_snapshot(e->store);
     spdl_service *svc = find_svc(st, req->service_name);
     if (!svc) {
@@ -385,7 +384,7 @@ int evaluator_is_allowed(evaluator *e, ads_request *req, int *allowed, int *reas
         }
         if (p->effect && strcasecmp(p->effect, "deny") == 0) {
             deny = 1;
-        } else {
+        } else if (p->effect && strcasecmp(p->effect, "grant") == 0) {
             grant = 1;
         }
     }
@@ -431,7 +430,6 @@ json_t *evaluator_diagnose(evaluator *e, ads_request *req, spdl_error *err) {
 }
 
 json_t *evaluator_granted_roles(evaluator *e, ads_request *req, spdl_error *err) {
-    file_store_reload(e->store, NULL);
     spdl_store *st = file_store_snapshot(e->store);
     if (!find_svc(st, req->service_name)) {
         if (err) {
@@ -512,7 +510,6 @@ static int deny_covers_resource(const perm_item *deny, const char *resource) {
 }
 
 json_t *evaluator_granted_permissions(evaluator *e, ads_request *req, spdl_error *err) {
-    file_store_reload(e->store, NULL);
     spdl_store *st = file_store_snapshot(e->store);
     spdl_service *svc = find_svc(st, req->service_name);
     json_t *arr = json_array();
@@ -541,6 +538,10 @@ json_t *evaluator_granted_permissions(evaluator *e, ads_request *req, spdl_error
             continue;
         }
         int is_deny = p->effect && strcasecmp(p->effect, "deny") == 0;
+        int is_grant = p->effect && strcasecmp(p->effect, "grant") == 0;
+        if (!is_deny && !is_grant) {
+            continue;
+        }
         if (is_deny && p->npermissions == 0) {
             deny_all = 1;
             break;
