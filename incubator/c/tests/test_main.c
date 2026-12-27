@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 static int failures = 0;
@@ -461,6 +462,252 @@ static void test_unknown_effect_is_ignored(void) {
     unlink(path);
 }
 
+static void test_case_variant_effect_ignored(void) {
+    char path[] = "/tmp/speedle-c-case-eff-XXXXXX";
+    int fd = mkstemp(path);
+    CHECK(fd >= 0, "mkstemp case effect");
+    close(fd);
+    FILE *f = fopen(path, "w");
+    fputs("{}", f);
+    fclose(f);
+
+    spdl_error err = {0};
+    file_store *store = file_store_open(path, &err);
+    CHECK(store != NULL, "open store for case effect");
+    spdl_service *svc = calloc(1, sizeof(*svc));
+    svc->name = spdl_strdup("app");
+    CHECK(file_store_create_service(store, svc, &err) == 0, "create app for case effect");
+    service_free(svc);
+
+    json_t *j = json_loads("{\"effect\":\"Grant\",\"principals\":[[\"user:alice\"]],\"permissions\":[{\"resource\":\"book\",\"actions\":[\"read\"]}]}", 0, NULL);
+    spdl_policy *p = policy_from_json(j);
+    CHECK(p != NULL && file_store_create_policy(store, "app", p, NULL, &err) == 0, "store Grant policy");
+    policy_free(p);
+    json_decref(j);
+
+    evaluator *ev = evaluator_new(store);
+    ads_request req = {0};
+    req.service_name = "app";
+    req.resource = "book";
+    req.action = "read";
+    req.subject = calloc(1, sizeof(ads_subject));
+    req.subject->nprincipals = 1;
+    req.subject->principals = calloc(1, sizeof(ads_principal *));
+    req.subject->principals[0] = calloc(1, sizeof(ads_principal));
+    req.subject->principals[0]->type = "user";
+    req.subject->principals[0]->name = "alice";
+    int allowed = 1, reason = 0;
+    evaluator_is_allowed(ev, &req, &allowed, &reason, &err);
+    CHECK(allowed == 0, "Grant (non-canonical case) does not grant");
+    json_t *perms = evaluator_granted_permissions(ev, &req, &err);
+    CHECK(perms != NULL && json_array_size(perms) == 0, "Grant does not appear in granted permissions");
+    json_decref(perms);
+
+    evaluator_free(ev);
+    free(req.subject->principals[0]);
+    free(req.subject->principals);
+    free(req.subject);
+    file_store_close(store);
+    unlink(path);
+}
+
+static void test_invalid_regex_and_nan_conditions(void) {
+    spdl_error err = {0};
+    int res = 1;
+    CHECK(pdl_condition_check("department !~ '['", &err) != 0, "check rejects invalid regex literal in !~");
+    CHECK(pdl_condition_check("department =~ '('", &err) != 0, "check rejects invalid regex literal in =~");
+
+    json_t *attrs = json_object();
+    json_object_set_new(attrs, "department", json_string("eng"));
+    json_object_set_new(attrs, "badpat", json_string("["));
+    res = 1;
+    CHECK(condexpr_eval_bool("department !~ '['", attrs, &res, &err) != 0 && res == 0, "invalid regex !~ fails closed");
+    res = 1;
+    CHECK(condexpr_eval_bool("department !~ badpat", attrs, &res, &err) != 0 && res == 0, "dynamic invalid regex !~ fails closed");
+    res = 1;
+    CHECK(condexpr_eval_bool("department =~ badpat", attrs, &res, &err) != 0 && res == 0, "dynamic invalid regex =~ fails closed");
+    res = 0;
+    CHECK(condexpr_eval_bool("department !~ '^hr$'", attrs, &res, &err) == 0 && res == 1, "valid regex !~ returns true on non-match");
+
+    const char *nan_exprs[] = {
+        "0 / 0 == 0",
+        "0 / 0 <= 0",
+        "0 / 0 >= 0",
+        "0 / 0 < 0",
+        "0 / 0 > 0",
+        "0 / 0 == 0 / 0",
+        "0 / 0 != 0",
+        NULL
+    };
+    for (int i = 0; nan_exprs[i]; i++) {
+        res = 1;
+        CHECK(condexpr_eval_bool(nan_exprs[i], attrs, &res, &err) == 0 && res == 0, nan_exprs[i]);
+    }
+    json_decref(attrs);
+}
+
+static void test_function_validation(void) {
+    char path[] = "/tmp/speedle-c-fnval-XXXXXX";
+    int fd = mkstemp(path);
+    CHECK(fd >= 0, "mkstemp fnval");
+    close(fd);
+    FILE *f = fopen(path, "w");
+    fputs("{}", f);
+    fclose(f);
+
+    spdl_error err = {0};
+    file_store *store = file_store_open(path, &err);
+    CHECK(store != NULL, "open store for function validation");
+
+    spdl_function empty_fn = {0};
+    CHECK(file_store_create_function(store, &empty_fn, &err) != 0 && err.code == ERR_INVALID, "reject nameless function");
+    spdl_function no_url = {0};
+    no_url.name = "f1";
+    CHECK(file_store_create_function(store, &no_url, &err) != 0 && err.code == ERR_INVALID, "reject function without funcURL");
+    CHECK(file_store_snapshot(store)->nfunctions == 0, "rejected functions not persisted");
+
+    spdl_function good = {0};
+    good.name = "f1";
+    good.func_url = "https://example.com/f1";
+    CHECK(file_store_create_function(store, &good, &err) == 0, "accept valid function");
+    CHECK(file_store_get_function(store, "f1", &err) != NULL, "get valid function");
+
+    file_store_close(store);
+    unlink(path);
+}
+
+static void test_spdl_trailing_comments(void) {
+    char path[] = "/tmp/speedle-c-spdl-XXXXXX";
+    int fd = mkstemp(path);
+    CHECK(fd >= 0, "mkstemp spdl comments");
+    close(fd);
+    FILE *f = fopen(path, "w");
+    fputs(
+        "[service.demo] # service comment\n"
+        "[policy] # policy section comment\n"
+        "grant user alice read /orders # trailing comment\n"
+        "grant user bob write '/res#1' if tag == 'a#b' # comment after condition\n"
+        "[rolepolicy] # role section comment\n"
+        "grant user alice admin on '/x#y' # role trailing comment\n",
+        f);
+    fclose(f);
+
+    spdl_store *st = NULL;
+    spdl_error err = {0};
+    CHECK(spdl_read_file(path, &st, &err) == 0 && st != NULL, "parse spdl with trailing comments");
+    CHECK(st && st->nservices == 1 && strcmp(st->services[0]->name, "demo") == 0, "service name stripped of comment");
+    CHECK(st && st->services[0]->npolicies == 2, "two policies parsed");
+    CHECK(st && st->services[0]->policies[0]->npermissions == 1 &&
+              strcmp(st->services[0]->policies[0]->permissions[0]->resource, "/orders") == 0,
+          "policy resource stripped of trailing comment");
+    CHECK(st && st->services[0]->policies[1]->npermissions == 1 &&
+              strcmp(st->services[0]->policies[1]->permissions[0]->resource, "/res#1") == 0,
+          "quoted # preserved in resource");
+    CHECK(st && st->services[0]->policies[1]->condition &&
+              strcmp(st->services[0]->policies[1]->condition, "tag == 'a#b'") == 0,
+          "quoted # preserved in condition and trailing comment stripped");
+    CHECK(st && st->services[0]->nrole_policies == 1 &&
+              st->services[0]->role_policies[0]->nresources == 1 &&
+              strcmp(st->services[0]->role_policies[0]->resources[0], "/x#y") == 0,
+          "role policy quoted # preserved and trailing comment stripped");
+    store_free(st);
+    unlink(path);
+}
+
+static void test_local_time_attrs(void) {
+    char path[] = "/tmp/speedle-c-tz-XXXXXX";
+    int fd = mkstemp(path);
+    CHECK(fd >= 0, "mkstemp tz");
+    close(fd);
+    FILE *f = fopen(path, "w");
+    fputs("{}", f);
+    fclose(f);
+
+    const char *old_tz = getenv("TZ");
+    char *saved_tz = old_tz ? spdl_strdup(old_tz) : NULL;
+    setenv("TZ", "UTC-8", 1);
+    tzset();
+
+    time_t now = time(NULL);
+    struct tm ltm;
+    localtime_r(&now, &ltm);
+
+    spdl_error err = {0};
+    file_store *store = file_store_open(path, &err);
+    spdl_service *svc = calloc(1, sizeof(*svc));
+    svc->name = spdl_strdup("tzapp");
+    CHECK(file_store_create_service(store, svc, &err) == 0, "create tzapp");
+    service_free(svc);
+
+    char cmd[256];
+    snprintf(cmd, sizeof(cmd), "grant user alice read book if request_hour == %d", ltm.tm_hour);
+    spdl_policy *p = NULL;
+    CHECK(pdl_parse_policy(cmd, "tzpol", &p, &err) == 0, "parse tz policy");
+    CHECK(file_store_create_policy(store, "tzapp", p, NULL, &err) == 0, "store tz policy");
+    policy_free(p);
+
+    evaluator *ev = evaluator_new(store);
+    ads_request req = {0};
+    req.service_name = "tzapp";
+    req.resource = "book";
+    req.action = "read";
+    req.subject = calloc(1, sizeof(ads_subject));
+    req.subject->nprincipals = 1;
+    req.subject->principals = calloc(1, sizeof(ads_principal *));
+    req.subject->principals[0] = calloc(1, sizeof(ads_principal));
+    req.subject->principals[0]->type = "user";
+    req.subject->principals[0]->name = "alice";
+    int allowed = 0, reason = 0;
+    evaluator_is_allowed(ev, &req, &allowed, &reason, &err);
+    CHECK(allowed == 1, "request_hour uses local time");
+
+    evaluator_free(ev);
+    free(req.subject->principals[0]);
+    free(req.subject->principals);
+    free(req.subject);
+    file_store_close(store);
+    unlink(path);
+
+    if (saved_tz) {
+        setenv("TZ", saved_tz, 1);
+        free(saved_tz);
+    } else {
+        unsetenv("TZ");
+    }
+    tzset();
+}
+
+static void test_spctl_check_json_and_token_transport(void) {
+    char bad_path[] = "/tmp/speedle-c-chkbad-XXXXXX";
+    int fd = mkstemp(bad_path);
+    CHECK(fd >= 0, "mkstemp bad json");
+    close(fd);
+    FILE *f = fopen(bad_path, "w");
+    fputs("{\"services\":[{\"name\":\"orders\",\"policies\":[{\"name\":\"p1\",\"effect\":\"Deny\",\"permissions\":[{\"resource\":\"/o\",\"actions\":[\"read\"]}]}]}]}", f);
+    fclose(f);
+    char *argv_bad[] = {"spctl", "check", "-f", bad_path};
+    CHECK(spctl_main(4, argv_bad) != 0, "spctl check rejects Deny effect in JSON");
+
+    f = fopen(bad_path, "w");
+    fputs("{\"services\":[{\"name\":\"orders\",\"policies\":[{\"effect\":\"grant\",\"conditon\":\"a == 1\",\"permissions\":[{\"resource\":\"/o\",\"actions\":[\"read\"]}]}]}]}", f);
+    fclose(f);
+    CHECK(spctl_main(4, argv_bad) != 0, "spctl check rejects unknown field in JSON");
+
+    f = fopen(bad_path, "w");
+    fputs("{\"services\":[{\"name\":\"orders\",\"policies\":[{\"effect\":\"grant\",\"condition\":\"amount >\",\"permissions\":[{\"resource\":\"/o\",\"actions\":[\"read\"]}]}]}]}", f);
+    fclose(f);
+    CHECK(spctl_main(4, argv_bad) != 0, "spctl check rejects invalid condition in JSON");
+
+    f = fopen(bad_path, "w");
+    fputs("{\"services\":[{\"name\":\"orders\",\"policies\":[{\"effect\":\"grant\",\"permissions\":[{\"resource\":\"/o\",\"actions\":[\"read\"]}]}]}]}", f);
+    fclose(f);
+    CHECK(spctl_main(4, argv_bad) == 0, "spctl check accepts valid JSON store");
+    unlink(bad_path);
+
+    char *argv_tok[] = {"spctl", "--pms-endpoint", "http://example.com:6733/policy-mgmt/v1", "--token", "secret-tok", "get", "service", "--all"};
+    CHECK(spctl_main(8, argv_tok) != 0, "spctl refuses bearer token over non-loopback HTTP");
+}
+
 int main(void) {
     test_suid();
     test_pdl();
@@ -472,6 +719,12 @@ int main(void) {
     test_denied_role_does_not_inherit();
     test_granted_permissions_subtract_deny();
     test_unknown_effect_is_ignored();
+    test_case_variant_effect_ignored();
+    test_invalid_regex_and_nan_conditions();
+    test_function_validation();
+    test_spdl_trailing_comments();
+    test_local_time_attrs();
+    test_spctl_check_json_and_token_transport();
     printf("%d passed, %d failed\n", passes, failures);
     return failures ? 1 : 0;
 }

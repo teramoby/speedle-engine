@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #include "speedle.h"
 
+#include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -99,6 +100,54 @@ static spdl_service *find_service(spdl_store *st, const char *name) {
     return NULL;
 }
 
+static int spdl_name_boundary(const char *s, size_t pos) {
+    if (pos == 0) {
+        return 1;
+    }
+    unsigned char ch = (unsigned char)s[pos - 1];
+    return isspace(ch) || ch == ',' || ch == '(';
+}
+
+static void spdl_strip_comment(char *line) {
+    char quote = 0;
+    int in_condition = 0;
+    for (size_t i = 0; line[i]; i++) {
+        char c = line[i];
+        if (quote) {
+            if (in_condition && c == '\\' && line[i + 1]) {
+                i++;
+                continue;
+            }
+            if (c == quote) {
+                quote = 0;
+            }
+        } else if ((c == '\'' || c == '"') && (in_condition || spdl_name_boundary(line, i))) {
+            quote = c;
+        } else if (!in_condition && strncasecmp(line + i, "if", 2) == 0 &&
+                   spdl_name_boundary(line, i) &&
+                   (line[i + 2] == 0 || isspace((unsigned char)line[i + 2]))) {
+            char *prefix = malloc(i + 1);
+            if (prefix) {
+                memcpy(prefix, line, i);
+                prefix[i] = 0;
+                spdl_policy *pol = NULL;
+                spdl_role_policy *rp = NULL;
+                int pok = pdl_parse_policy(prefix, "", &pol, NULL) == 0;
+                int rpok = !pok && pdl_parse_role_policy(prefix, "", &rp, NULL) == 0;
+                policy_free(pol);
+                role_policy_free(rp);
+                free(prefix);
+                if (pok || rpok) {
+                    in_condition = 1;
+                }
+            }
+        } else if (c == '#') {
+            line[i] = 0;
+            break;
+        }
+    }
+}
+
 int spdl_read_file(const char *path, spdl_store **out, spdl_error *err) {
     FILE *f = fopen(path, "r");
     if (!f) {
@@ -115,6 +164,7 @@ int spdl_read_file(const char *path, spdl_store **out, spdl_error *err) {
     int lineno = 0;
     while (fgets(line, sizeof(line), f)) {
         lineno++;
+        spdl_strip_comment(line);
         char *p = line;
         while (*p == ' ' || *p == '\t') {
             p++;
@@ -126,9 +176,17 @@ int spdl_read_file(const char *path, spdl_store **out, spdl_error *err) {
         if (!p[0] || p[0] == '#') {
             continue;
         }
+        if (p[0] == ']') {
+            fclose(f);
+            store_free(st);
+            if (err) {
+                err->code = ERR_INVALID;
+                snprintf(err->message, sizeof(err->message), "%s:%d: invalid section", path, lineno);
+            }
+            return -1;
+        }
         if (p[0] == '[') {
-            char *end = strchr(p, ']');
-            if (!end) {
+            if (len <= 2 || p[len - 1] != ']') {
                 fclose(f);
                 store_free(st);
                 if (err) {
@@ -137,7 +195,7 @@ int spdl_read_file(const char *path, spdl_store **out, spdl_error *err) {
                 }
                 return -1;
             }
-            *end = 0;
+            p[len - 1] = 0;
             char *sec = p + 1;
             if (strncmp(sec, "service.", 8) == 0) {
                 const char *name = sec + 8;
@@ -597,6 +655,13 @@ spdl_role_policy *file_store_get_role_policy(file_store *s, const char *svcname,
 }
 
 int file_store_create_function(file_store *s, spdl_function *f, spdl_error *err) {
+    if (!f || !f->name || !f->name[0] || !f->func_url || !f->func_url[0]) {
+        if (err) {
+            err->code = ERR_INVALID;
+            snprintf(err->message, sizeof(err->message), "\"name\" and \"funcURL\" in function definition can not be empty");
+        }
+        return -1;
+    }
     for (int i = 0; i < s->data->nfunctions; i++) {
         if (s->data->functions[i]->name && f->name && strcmp(s->data->functions[i]->name, f->name) == 0) {
             if (err) {

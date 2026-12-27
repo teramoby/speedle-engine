@@ -161,7 +161,7 @@ static json_t *build_attrs(ads_request *req) {
     json_t *attrs = json_object();
     time_t now = time(NULL);
     struct tm tm;
-    gmtime_r(&now, &tm);
+    localtime_r(&now, &tm);
     json_object_set_new(attrs, "request_time", json_integer((json_int_t)now));
     json_object_set_new(attrs, "request_year", json_integer(tm.tm_year + 1900));
     json_object_set_new(attrs, "request_month", json_integer(tm.tm_mon + 1));
@@ -259,9 +259,9 @@ static void grant_roles_from_service(spdl_service *svc, char **subject, int ns, 
             continue;
         }
         for (int r = 0; r < rp->nroles; r++) {
-            if (rp->effect && strcasecmp(rp->effect, "deny") == 0) {
+            if (rp->effect && strcmp(rp->effect, "deny") == 0) {
                 add_principal(denied, ndenied, rp->roles[r]);
-            } else if (rp->effect && strcasecmp(rp->effect, "grant") == 0) {
+            } else if (rp->effect && strcmp(rp->effect, "grant") == 0) {
                 add_principal(roles, nroles, rp->roles[r]);
             }
         }
@@ -382,9 +382,9 @@ int evaluator_is_allowed(evaluator *e, ads_request *req, int *allowed, int *reas
         if (!cond_ok(p->condition, attrs)) {
             continue;
         }
-        if (p->effect && strcasecmp(p->effect, "deny") == 0) {
+        if (p->effect && strcmp(p->effect, "deny") == 0) {
             deny = 1;
-        } else if (p->effect && strcasecmp(p->effect, "grant") == 0) {
+        } else if (p->effect && strcmp(p->effect, "grant") == 0) {
             grant = 1;
         }
     }
@@ -537,8 +537,8 @@ json_t *evaluator_granted_permissions(evaluator *e, ads_request *req, spdl_error
         if (!p || !match_policy_principals(subject, ns, p) || !cond_ok(p->condition, attrs)) {
             continue;
         }
-        int is_deny = p->effect && strcasecmp(p->effect, "deny") == 0;
-        int is_grant = p->effect && strcasecmp(p->effect, "grant") == 0;
+        int is_deny = p->effect && strcmp(p->effect, "deny") == 0;
+        int is_grant = p->effect && strcmp(p->effect, "grant") == 0;
         if (!is_deny && !is_grant) {
             continue;
         }

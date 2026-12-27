@@ -177,13 +177,23 @@ static int regex_match_cond(const char *pat, const char *s) {
     PCRE2_SIZE erroff;
     pcre2_code *re = pcre2_compile((PCRE2_SPTR)pat, PCRE2_ZERO_TERMINATED, 0, &errcode, &erroff, NULL);
     if (!re) {
-        return 0;
+        return -1;
     }
     pcre2_match_data *md = pcre2_match_data_create_from_pattern(re, NULL);
+    if (!md) {
+        pcre2_code_free(re);
+        return -1;
+    }
     int rc = pcre2_match(re, (PCRE2_SPTR)s, PCRE2_ZERO_TERMINATED, 0, 0, md, NULL);
     pcre2_match_data_free(md);
     pcre2_code_free(re);
-    return rc >= 0;
+    if (rc >= 0) {
+        return 1;
+    }
+    if (rc == PCRE2_ERROR_NOMATCH) {
+        return 0;
+    }
+    return -1;
 }
 
 static value *from_json(json_t *j) {
@@ -581,6 +591,9 @@ static value *parse_add(parser *p) {
 
 static int cmp_values(value *a, value *b, int *out) {
     if (a->kind == V_NUM && b->kind == V_NUM) {
+        if (isnan(a->n) || isnan(b->n)) {
+            return -1;
+        }
         *out = (a->n > b->n) - (a->n < b->n);
         return 0;
     }
@@ -622,16 +635,31 @@ static value *parse_cmp(parser *p) {
             } else if (strcmp(ops[i], "<") == 0) {
                 res = ok && c < 0;
             } else if (strcmp(ops[i], "=~") == 0 || strcmp(ops[i], "!~") == 0) {
-                const char *ls = left->kind == V_STR ? left->s : "";
-                const char *rs = right->kind == V_STR ? right->s : "";
-                if (left->kind != V_STR || right->kind != V_STR) {
-                    if (!p->compile_only) {
-                        fail(p, "regex requires strings");
+                if (p->compile_only) {
+                    if (right->kind == V_STR) {
+                        int errcode;
+                        PCRE2_SIZE erroff;
+                        pcre2_code *re = pcre2_compile((PCRE2_SPTR)right->s, PCRE2_ZERO_TERMINATED, 0, &errcode, &erroff, NULL);
+                        if (!re) {
+                            fail(p, "invalid regular expression");
+                        } else {
+                            pcre2_code_free(re);
+                        }
                     }
                     res = 0;
+                } else if (p->skip_eval) {
+                    res = 0;
+                } else if (left->kind != V_STR || right->kind != V_STR) {
+                    fail(p, "regex requires strings");
+                    res = 0;
                 } else {
-                    int matched = regex_match_cond(rs, ls);
-                    res = strcmp(ops[i], "=~") == 0 ? matched : !matched;
+                    int matched = regex_match_cond(right->s, left->s);
+                    if (matched < 0) {
+                        fail(p, "invalid regular expression");
+                        res = 0;
+                    } else {
+                        res = strcmp(ops[i], "=~") == 0 ? matched : !matched;
+                    }
                 }
             }
             value_free(left);
@@ -789,6 +817,7 @@ int condexpr_eval_bool(const char *expr, json_t *attrs, int *result, spdl_error 
             err->code = ERR_INVALID;
             snprintf(err->message, sizeof(err->message), "Unexpected trailing input");
         }
+        *result = 0;
         value_free(v);
         return -1;
     }

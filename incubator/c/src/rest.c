@@ -510,6 +510,12 @@ static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *metho
                 snprintf(err.message, sizeof(err.message), "failed to decode request body");
                 return send_error(conn, &err);
             }
+            if (!f->name || !f->name[0] || !f->func_url || !f->func_url[0]) {
+                function_free(f);
+                err.code = ERR_INVALID;
+                snprintf(err.message, sizeof(err.message), "\"name\" and \"funcURL\" in function definition can not be empty");
+                return send_error(conn, &err);
+            }
             if (f->metadata) {
                 json_decref(f->metadata);
             }
@@ -518,8 +524,12 @@ static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *metho
                 function_free(f);
                 return send_error(conn, &err);
             }
-            json_t *out = function_to_json(file_store_get_function(ctx->store, f->name, NULL));
+            spdl_function *created = file_store_get_function(ctx->store, f->name, &err);
             function_free(f);
+            if (!created) {
+                return send_error(conn, &err);
+            }
+            json_t *out = function_to_json(created);
             enum MHD_Result r = send_json(conn, MHD_HTTP_CREATED, out);
             json_decref(out);
             return r;
@@ -583,16 +593,16 @@ static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *metho
 }
 
 static enum MHD_Result handle_ads(struct MHD_Connection *conn, const char *method, const char *url, body_buf *body, server_ctx *ctx) {
-    spdl_error reload_err = {0};
-    if (evaluator_reload(ctx->eval, &reload_err) != 0) {
-        return send_error(conn, &reload_err);
-    }
     if (strcmp(url, "/healthz") == 0 && strcmp(method, "GET") == 0) {
         json_t *j = json_object();
         json_object_set_new(j, "status", json_string("ok"));
         enum MHD_Result r = send_json(conn, MHD_HTTP_OK, j);
         json_decref(j);
         return r;
+    }
+    spdl_error reload_err = {0};
+    if (evaluator_reload(ctx->eval, &reload_err) != 0) {
+        return send_error(conn, &reload_err);
     }
     if (strcmp(url, "/readyz") == 0 && strcmp(method, "GET") == 0) {
         json_t *j = json_object();
