@@ -28,25 +28,49 @@ void encode_principal(const ads_principal *p, char *out, size_t n) {
     }
 }
 
-static char **dup_strv(json_t *arr, int *n) {
-    *n = 0;
+static int dup_opt_string(json_t *obj, const char *key, char **out) {
+    json_t *v = json_object_get(obj, key);
+    if (!v || json_is_null(v)) {
+        return 0;
+    }
+    if (!json_is_string(v)) {
+        return -1;
+    }
+    *out = spdl_strdup(json_string_value(v));
+    return 0;
+}
+
+static void free_strv(char **v, int n);
+void permission_free(spdl_permission *p);
+
+static int dup_strv(json_t *arr, char ***out_v, int *out_n) {
+    *out_v = NULL;
+    *out_n = 0;
+    if (!arr || json_is_null(arr)) {
+        return 0;
+    }
     if (!json_is_array(arr)) {
-        return NULL;
+        return -1;
     }
     int count = (int)json_array_size(arr);
     if (count == 0) {
-        return NULL;
+        return 0;
     }
     char **out = calloc((size_t)count, sizeof(char *));
     if (!out) {
-        return NULL;
+        return -1;
     }
     for (int i = 0; i < count; i++) {
         json_t *v = json_array_get(arr, (size_t)i);
-        out[i] = spdl_strdup(json_is_string(v) ? json_string_value(v) : "");
+        if (!json_is_string(v)) {
+            free_strv(out, i);
+            return -1;
+        }
+        out[i] = spdl_strdup(json_string_value(v));
     }
-    *n = count;
-    return out;
+    *out_v = out;
+    *out_n = count;
+    return 0;
 }
 
 static json_t *strv_to_json(char **v, int n) {
@@ -72,22 +96,12 @@ spdl_permission *permission_from_json(json_t *j) {
         return NULL;
     }
     spdl_permission *p = calloc(1, sizeof(*p));
-    json_t *r = json_object_get(j, "resource");
-    json_t *re = json_object_get(j, "resourceExpression");
-    json_t *acts = json_object_get(j, "actions");
-    if (json_is_string(r)) {
-        p->resource = spdl_strdup(json_string_value(r));
-    }
-    if (json_is_string(re)) {
-        p->resource_expression = spdl_strdup(json_string_value(re));
-    }
-    if (acts && !json_is_array(acts)) {
-        free(p->resource);
-        free(p->resource_expression);
-        free(p);
+    if (dup_opt_string(j, "resource", &p->resource) != 0 ||
+        dup_opt_string(j, "resourceExpression", &p->resource_expression) != 0 ||
+        dup_strv(json_object_get(j, "actions"), &p->actions, &p->nactions) != 0) {
+        permission_free(p);
         return NULL;
     }
-    p->actions = dup_strv(acts, &p->nactions);
     return p;
 }
 
@@ -120,21 +134,15 @@ spdl_policy *policy_from_json(json_t *j) {
         return NULL;
     }
     spdl_policy *p = calloc(1, sizeof(*p));
-    json_t *v;
-    if (json_is_string(v = json_object_get(j, "id"))) {
-        p->id = spdl_strdup(json_string_value(v));
-    }
-    if (json_is_string(v = json_object_get(j, "name"))) {
-        p->name = spdl_strdup(json_string_value(v));
-    }
-    if (json_is_string(v = json_object_get(j, "effect"))) {
-        p->effect = spdl_strdup(json_string_value(v));
-    }
-    if (json_is_string(v = json_object_get(j, "condition"))) {
-        p->condition = spdl_strdup(json_string_value(v));
+    if (dup_opt_string(j, "id", &p->id) != 0 ||
+        dup_opt_string(j, "name", &p->name) != 0 ||
+        dup_opt_string(j, "effect", &p->effect) != 0 ||
+        dup_opt_string(j, "condition", &p->condition) != 0) {
+        policy_free(p);
+        return NULL;
     }
     json_t *perms = json_object_get(j, "permissions");
-    if (perms && !json_is_array(perms)) {
+    if (perms && !json_is_null(perms) && !json_is_array(perms)) {
         policy_free(p);
         return NULL;
     }
@@ -150,7 +158,7 @@ spdl_policy *policy_from_json(json_t *j) {
         }
     }
     json_t *prs = json_object_get(j, "principals");
-    if (prs && !json_is_array(prs)) {
+    if (prs && !json_is_null(prs) && !json_is_array(prs)) {
         policy_free(p);
         return NULL;
     }
@@ -160,15 +168,18 @@ spdl_policy *policy_from_json(json_t *j) {
         p->nprincipals = calloc((size_t)p->nprincipal_groups, sizeof(int));
         for (int i = 0; i < p->nprincipal_groups; i++) {
             json_t *group = json_array_get(prs, (size_t)i);
-            if (!json_is_array(group)) {
+            if (!json_is_array(group) || dup_strv(group, &p->principals[i], &p->nprincipals[i]) != 0) {
                 policy_free(p);
                 return NULL;
             }
-            p->principals[i] = dup_strv(group, &p->nprincipals[i]);
         }
     }
     json_t *md = json_object_get(j, "metadata");
-    if (json_is_object(md)) {
+    if (md && !json_is_null(md)) {
+        if (!json_is_object(md)) {
+            policy_free(p);
+            return NULL;
+        }
         p->metadata = json_incref(md);
     }
     return p;
@@ -234,18 +245,12 @@ spdl_role_policy *role_policy_from_json(json_t *j) {
         return NULL;
     }
     spdl_role_policy *p = calloc(1, sizeof(*p));
-    json_t *v;
-    if (json_is_string(v = json_object_get(j, "id"))) {
-        p->id = spdl_strdup(json_string_value(v));
-    }
-    if (json_is_string(v = json_object_get(j, "name"))) {
-        p->name = spdl_strdup(json_string_value(v));
-    }
-    if (json_is_string(v = json_object_get(j, "effect"))) {
-        p->effect = spdl_strdup(json_string_value(v));
-    }
-    if (json_is_string(v = json_object_get(j, "condition"))) {
-        p->condition = spdl_strdup(json_string_value(v));
+    if (dup_opt_string(j, "id", &p->id) != 0 ||
+        dup_opt_string(j, "name", &p->name) != 0 ||
+        dup_opt_string(j, "effect", &p->effect) != 0 ||
+        dup_opt_string(j, "condition", &p->condition) != 0) {
+        role_policy_free(p);
+        return NULL;
     }
     json_t *roles = json_object_get(j, "roles");
     json_t *principals = json_object_get(j, "principals");
@@ -254,21 +259,19 @@ spdl_role_policy *role_policy_from_json(json_t *j) {
     if (!rex) {
         rex = json_object_get(j, "resourceexpressions");
     }
-    if ((roles && !json_is_array(roles)) || (principals && !json_is_array(principals)) ||
-        (resources && !json_is_array(resources)) || (rex && !json_is_array(rex))) {
-        free(p->id);
-        free(p->name);
-        free(p->effect);
-        free(p->condition);
-        free(p);
+    if (dup_strv(roles, &p->roles, &p->nroles) != 0 ||
+        dup_strv(principals, &p->principals, &p->nprincipals) != 0 ||
+        dup_strv(resources, &p->resources, &p->nresources) != 0 ||
+        dup_strv(rex, &p->resource_expressions, &p->nresource_expressions) != 0) {
+        role_policy_free(p);
         return NULL;
     }
-    p->roles = dup_strv(roles, &p->nroles);
-    p->principals = dup_strv(principals, &p->nprincipals);
-    p->resources = dup_strv(resources, &p->nresources);
-    p->resource_expressions = dup_strv(rex, &p->nresource_expressions);
     json_t *md = json_object_get(j, "metadata");
-    if (json_is_object(md)) {
+    if (md && !json_is_null(md)) {
+        if (!json_is_object(md)) {
+            role_policy_free(p);
+            return NULL;
+        }
         p->metadata = json_incref(md);
     }
     return p;
@@ -327,34 +330,38 @@ spdl_function *function_from_json(json_t *j) {
         return NULL;
     }
     spdl_function *f = calloc(1, sizeof(*f));
-    json_t *v;
-    if (json_is_string(v = json_object_get(j, "name"))) {
-        f->name = spdl_strdup(json_string_value(v));
+    if (dup_opt_string(j, "name", &f->name) != 0 ||
+        dup_opt_string(j, "description", &f->description) != 0 ||
+        dup_opt_string(j, "funcURL", &f->func_url) != 0 ||
+        dup_opt_string(j, "localFuncURL", &f->local_func_url) != 0 ||
+        dup_opt_string(j, "ca", &f->ca) != 0 ||
+        dup_strv(json_object_get(j, "params"), &f->params, &f->nparams) != 0 ||
+        dup_opt_string(j, "result", &f->result) != 0) {
+        function_free(f);
+        return NULL;
     }
-    if (json_is_string(v = json_object_get(j, "description"))) {
-        f->description = spdl_strdup(json_string_value(v));
+    json_t *rc = json_object_get(j, "resultCachable");
+    if (rc && !json_is_null(rc)) {
+        if (!json_is_boolean(rc)) {
+            function_free(f);
+            return NULL;
+        }
+        f->result_cachable = json_is_true(rc) ? 1 : 0;
     }
-    if (json_is_string(v = json_object_get(j, "funcURL"))) {
-        f->func_url = spdl_strdup(json_string_value(v));
-    }
-    if (json_is_string(v = json_object_get(j, "localFuncURL"))) {
-        f->local_func_url = spdl_strdup(json_string_value(v));
-    }
-    if (json_is_string(v = json_object_get(j, "ca"))) {
-        f->ca = spdl_strdup(json_string_value(v));
-    }
-    if (json_is_true(json_object_get(j, "resultCachable"))) {
-        f->result_cachable = 1;
-    }
-    if (json_is_integer(v = json_object_get(j, "resultTTL"))) {
-        f->result_ttl = json_integer_value(v);
-    }
-    f->params = dup_strv(json_object_get(j, "params"), &f->nparams);
-    if (json_is_string(v = json_object_get(j, "result"))) {
-        f->result = spdl_strdup(json_string_value(v));
+    json_t *ttl = json_object_get(j, "resultTTL");
+    if (ttl && !json_is_null(ttl)) {
+        if (!json_is_integer(ttl)) {
+            function_free(f);
+            return NULL;
+        }
+        f->result_ttl = json_integer_value(ttl);
     }
     json_t *md = json_object_get(j, "metadata");
-    if (json_is_object(md)) {
+    if (md && !json_is_null(md)) {
+        if (!json_is_object(md)) {
+            function_free(f);
+            return NULL;
+        }
         f->metadata = json_incref(md);
     }
     return f;
@@ -413,15 +420,13 @@ spdl_service *service_from_json(json_t *j) {
         return NULL;
     }
     spdl_service *s = calloc(1, sizeof(*s));
-    json_t *v;
-    if (json_is_string(v = json_object_get(j, "name"))) {
-        s->name = spdl_strdup(json_string_value(v));
-    }
-    if (json_is_string(v = json_object_get(j, "type"))) {
-        s->type = spdl_strdup(json_string_value(v));
+    if (dup_opt_string(j, "name", &s->name) != 0 ||
+        dup_opt_string(j, "type", &s->type) != 0) {
+        service_free(s);
+        return NULL;
     }
     json_t *pols = json_object_get(j, "policies");
-    if (pols && !json_is_array(pols)) {
+    if (pols && !json_is_null(pols) && !json_is_array(pols)) {
         service_free(s);
         return NULL;
     }
@@ -440,7 +445,7 @@ spdl_service *service_from_json(json_t *j) {
     if (!rps) {
         rps = json_object_get(j, "rolepolicies");
     }
-    if (rps && !json_is_array(rps)) {
+    if (rps && !json_is_null(rps) && !json_is_array(rps)) {
         service_free(s);
         return NULL;
     }
@@ -456,7 +461,11 @@ spdl_service *service_from_json(json_t *j) {
         }
     }
     json_t *md = json_object_get(j, "metadata");
-    if (json_is_object(md)) {
+    if (md && !json_is_null(md)) {
+        if (!json_is_object(md)) {
+            service_free(s);
+            return NULL;
+        }
         s->metadata = json_incref(md);
     }
     return s;
@@ -514,7 +523,7 @@ spdl_store *store_from_json(json_t *j) {
     }
     spdl_store *s = calloc(1, sizeof(*s));
     json_t *fns = json_object_get(j, "functions");
-    if (fns && !json_is_array(fns)) {
+    if (fns && !json_is_null(fns) && !json_is_array(fns)) {
         store_free(s);
         return NULL;
     }
@@ -530,7 +539,7 @@ spdl_store *store_from_json(json_t *j) {
         }
     }
     json_t *svcs = json_object_get(j, "services");
-    if (svcs && !json_is_array(svcs)) {
+    if (svcs && !json_is_null(svcs) && !json_is_array(svcs)) {
         store_free(s);
         return NULL;
     }

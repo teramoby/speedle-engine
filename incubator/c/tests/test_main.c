@@ -1,9 +1,13 @@
 #define _GNU_SOURCE
 #include "speedle.h"
 
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/resource.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -266,6 +270,22 @@ static void test_reject_null_policy_json(void) {
 
     j = json_loads("{\"effect\":\"grant\",\"roles\":[\"reader\"],\"principals\":\"user:alice\"}", 0, NULL);
     CHECK(role_policy_from_json(j) == NULL, "reject scalar role-policy principals");
+    json_decref(j);
+
+    j = json_loads("{\"effect\":\"grant\",\"condition\":false}", 0, NULL);
+    CHECK(policy_from_json(j) == NULL, "reject non-string policy condition");
+    json_decref(j);
+
+    j = json_loads("{\"effect\":\"grant\",\"roles\":[\"reader\"],\"condition\":1}", 0, NULL);
+    CHECK(role_policy_from_json(j) == NULL, "reject non-string role-policy condition");
+    json_decref(j);
+
+    j = json_loads("{\"effect\":\"grant\",\"permissions\":[{\"resource\":7}]}", 0, NULL);
+    CHECK(policy_from_json(j) == NULL, "reject wrong-typed permission resource");
+    json_decref(j);
+
+    j = json_loads("{\"effect\":\"grant\",\"roles\":[\"reader\"],\"resourceExpressions\":[42]}", 0, NULL);
+    CHECK(role_policy_from_json(j) == NULL, "reject non-string resourceExpressions entry");
     json_decref(j);
 }
 
@@ -708,6 +728,142 @@ static void test_spctl_check_json_and_token_transport(void) {
     CHECK(spctl_main(8, argv_tok) != 0, "spctl refuses bearer token over non-loopback HTTP");
 }
 
+static void test_skipped_branch_syntax_avg_and_regex_budget(void) {
+    spdl_error err = {0};
+    int res = 1;
+    CHECK(condexpr_eval_bool("true || Sqrt(", NULL, &res, &err) != 0 && res == 0,
+          "syntax error in skipped || branch stays fatal");
+    res = 1;
+    CHECK(condexpr_eval_bool("false && (", NULL, &res, &err) != 0 && res == 0,
+          "syntax error in skipped && branch stays fatal");
+    res = 0;
+    CHECK(condexpr_eval_bool("true || false", NULL, &res, &err) == 0 && res == 1,
+          "valid skipped || branch still short-circuits");
+
+    json_t *attrs = json_object();
+    json_object_set_new(attrs, "huge", json_real(1e308));
+    res = 0;
+    CHECK(condexpr_eval_bool("Avg(huge, huge) == huge", attrs, &res, &err) == 0 && res == 1,
+          "Avg stays finite when the intermediate sum overflows");
+    json_decref(attrs);
+
+    attrs = json_object();
+    json_object_set_new(attrs, "s", json_string("aaaaaaaaaaaaaaaaaaaaaaaaaaaaab"));
+    res = 1;
+    CHECK(condexpr_eval_bool("s =~ '(a+)+$'", attrs, &res, &err) != 0 && res == 0,
+          "catastrophic regex match fails closed under the work budget");
+    json_decref(attrs);
+}
+
+static void test_store_persist_failure_keeps_memory(void) {
+    char dir[] = "/tmp/speedle-c-persist-XXXXXX";
+    CHECK(mkdtemp(dir) != NULL, "mkdtemp persist");
+    char path[256];
+    snprintf(path, sizeof(path), "%s/store.json", dir);
+    FILE *f = fopen(path, "w");
+    CHECK(f != NULL, "create persist store");
+    fputs("{}", f);
+    fclose(f);
+
+    spdl_error err = {0};
+    file_store *store = file_store_open(path, &err);
+    CHECK(store != NULL, "open persist store");
+    spdl_service *svc = calloc(1, sizeof(*svc));
+    svc->name = spdl_strdup("orders");
+    CHECK(file_store_create_service(store, svc, &err) == 0, "seed persist service");
+    service_free(svc);
+
+    CHECK(chmod(dir, 0555) == 0, "make store directory read-only");
+    spdl_policy *p = NULL;
+    CHECK(pdl_parse_policy("grant user alice read book", "p", &p, &err) == 0, "parse persist policy");
+    CHECK(file_store_create_policy(store, "orders", p, NULL, &err) != 0, "create policy fails when write cannot persist");
+    policy_free(p);
+    spdl_service *live = file_store_get_service(store, "orders", &err);
+    CHECK(live && live->npolicies == 0, "failed write leaves live store unchanged");
+    CHECK(chmod(dir, 0755) == 0, "restore store directory permissions");
+
+    CHECK(unlink(path) == 0, "remove persist store file");
+    CHECK(mkdir(path, 0755) == 0, "replace persist store path with a directory");
+    CHECK(pdl_parse_policy("grant user alice read book", "p", &p, &err) == 0, "parse rename-fail policy");
+    CHECK(file_store_create_policy(store, "orders", p, NULL, &err) != 0, "create policy fails when rename cannot replace store");
+    policy_free(p);
+    live = file_store_get_service(store, "orders", &err);
+    CHECK(live && live->npolicies == 0, "failed rename leaves live store unchanged");
+
+    file_store_close(store);
+    rmdir(path);
+    rmdir(dir);
+}
+
+static void test_loopback_listen_and_insecure_flag(void) {
+    char host[128];
+    int port = 0, ipv6 = 0, flag = -1;
+    CHECK(spdl_parse_bool_str("true", &flag) == 0 && flag == 1, "parse insecure true");
+    CHECK(spdl_parse_bool_str("false", &flag) == 0 && flag == 0, "parse insecure false");
+    CHECK(spdl_parse_bool_str("maybe", &flag) != 0, "reject invalid insecure value");
+
+    CHECK(spdl_parse_loopback_endpoint(NULL, 6733, host, sizeof(host), &port, &ipv6) == 0 &&
+          strcmp(host, "127.0.0.1") == 0 && port == 6733, "default listen endpoint is loopback");
+    CHECK(spdl_parse_loopback_endpoint("127.0.0.1:6733", 6733, host, sizeof(host), &port, &ipv6) == 0 &&
+          strcmp(host, "127.0.0.1") == 0 && port == 6733, "explicit loopback endpoint accepted");
+    CHECK(spdl_parse_loopback_endpoint("localhost:6734", 6734, host, sizeof(host), &port, &ipv6) == 0 &&
+          strcmp(host, "127.0.0.1") == 0 && port == 6734, "localhost maps to loopback");
+    CHECK(spdl_parse_loopback_endpoint("[::1]:6734", 6734, host, sizeof(host), &port, &ipv6) == 0 &&
+          ipv6 == 1 && port == 6734, "IPv6 loopback accepted");
+    CHECK(spdl_parse_loopback_endpoint("0.0.0.0:6733", 6733, host, sizeof(host), &port, &ipv6) != 0,
+          "refuse insecure wildcard bind");
+    CHECK(spdl_parse_loopback_endpoint("192.0.2.10:6733", 6733, host, sizeof(host), &port, &ipv6) != 0,
+          "refuse insecure non-loopback bind");
+
+    char store[] = "/tmp/speedle-c-listen-XXXXXX";
+    int fd = mkstemp(store);
+    CHECK(fd >= 0, "mkstemp listen store");
+    close(fd);
+    FILE *sf = fopen(store, "w");
+    fputs("{}", sf);
+    fclose(sf);
+
+    pid_t pid = fork();
+    CHECK(pid >= 0, "fork pms for insecure false");
+    if (pid == 0) {
+        execl("./speedle-pms", "speedle-pms", "--insecure", "false", "--filestore-loc", store, (char *)NULL);
+        _exit(127);
+    }
+    int status = 0;
+    CHECK(waitpid(pid, &status, 0) == pid && WIFEXITED(status) && WEXITSTATUS(status) != 0,
+          "speedle-pms --insecure false does not start plaintext");
+
+    pid = fork();
+    CHECK(pid >= 0, "fork pms for wildcard bind");
+    if (pid == 0) {
+        execl("./speedle-pms", "speedle-pms", "--insecure=true", "--endpoint", "0.0.0.0:6733",
+              "--filestore-loc", store, (char *)NULL);
+        _exit(127);
+    }
+    CHECK(waitpid(pid, &status, 0) == pid && WIFEXITED(status) && WEXITSTATUS(status) != 0,
+          "speedle-pms refuses insecure 0.0.0.0 bind");
+
+    char cfg[] = "/tmp/speedle-c-cfg-XXXXXX";
+    fd = mkstemp(cfg);
+    CHECK(fd >= 0, "mkstemp listen config");
+    close(fd);
+    FILE *cf = fopen(cfg, "w");
+    fprintf(cf, "{\"storeConfig\":{\"storeType\":\"file\",\"storeProps\":{\"FileLocation\":\"%s\"}},"
+            "\"serverConfig\":{\"endpoint\":\"0.0.0.0:6733\",\"insecure\":\"true\"}}", store);
+    fclose(cf);
+    pid = fork();
+    CHECK(pid >= 0, "fork pms for config endpoint");
+    if (pid == 0) {
+        execl("./speedle-pms", "speedle-pms", "--config-file", cfg, (char *)NULL);
+        _exit(127);
+    }
+    CHECK(waitpid(pid, &status, 0) == pid && WIFEXITED(status) && WEXITSTATUS(status) != 0,
+          "speedle-pms honors config serverConfig.endpoint and refuses non-loopback");
+
+    unlink(cfg);
+    unlink(store);
+}
+
 int main(void) {
     test_suid();
     test_pdl();
@@ -725,6 +881,9 @@ int main(void) {
     test_spdl_trailing_comments();
     test_local_time_attrs();
     test_spctl_check_json_and_token_transport();
+    test_skipped_branch_syntax_avg_and_regex_budget();
+    test_store_persist_failure_keeps_memory();
+    test_loopback_listen_and_insecure_flag();
     printf("%d passed, %d failed\n", passes, failures);
     return failures ? 1 : 0;
 }

@@ -69,15 +69,19 @@ static value *v_str(const char *s) {
     return v;
 }
 
-static void fail(parser *p, const char *msg) {
-    if (p->skip_eval) {
-        return;
-    }
+static void syntax_fail(parser *p, const char *msg) {
     if (!p->failed && p->err) {
         p->err->code = ERR_INVALID;
         snprintf(p->err->message, sizeof(p->err->message), "%s", msg);
     }
     p->failed = 1;
+}
+
+static void eval_fail(parser *p, const char *msg) {
+    if (p->skip_eval) {
+        return;
+    }
+    syntax_fail(p, msg);
 }
 
 static int require_bool(parser *p, value *v, int *out) {
@@ -86,7 +90,7 @@ static int require_bool(parser *p, value *v, int *out) {
         return 0;
     }
     if (!v || v->kind != V_BOOL) {
-        fail(p, "logical operator requires a boolean");
+        eval_fail(p, "logical operator requires a boolean");
         *out = 0;
         return -1;
     }
@@ -172,6 +176,9 @@ static int parse_datetime(const char *s, double *out) {
     return 0;
 }
 
+#define SPDL_PCRE2_MATCH_LIMIT 100000u
+#define SPDL_PCRE2_DEPTH_LIMIT 1000u
+
 static int regex_match_cond(const char *pat, const char *s) {
     int errcode;
     PCRE2_SIZE erroff;
@@ -184,7 +191,16 @@ static int regex_match_cond(const char *pat, const char *s) {
         pcre2_code_free(re);
         return -1;
     }
-    int rc = pcre2_match(re, (PCRE2_SPTR)s, PCRE2_ZERO_TERMINATED, 0, 0, md, NULL);
+    pcre2_match_context *mctx = pcre2_match_context_create(NULL);
+    if (!mctx) {
+        pcre2_match_data_free(md);
+        pcre2_code_free(re);
+        return -1;
+    }
+    pcre2_set_match_limit(mctx, SPDL_PCRE2_MATCH_LIMIT);
+    pcre2_set_depth_limit(mctx, SPDL_PCRE2_DEPTH_LIMIT);
+    int rc = pcre2_match(re, (PCRE2_SPTR)s, PCRE2_ZERO_TERMINATED, 0, 0, md, mctx);
+    pcre2_match_context_free(mctx);
     pcre2_match_data_free(md);
     pcre2_code_free(re);
     if (rc >= 0) {
@@ -235,20 +251,18 @@ static int cmp_values(value *a, value *b, int *out);
 static value *call_func(parser *p, const char *name, value **args, int nargs) {
     if (strcasecmp(name, "Sqrt") == 0) {
         if (nargs != 1) {
-            fail(p, "Usage: Sqrt(x)");
+            eval_fail(p, "Usage: Sqrt(x)");
             return v_null();
         }
         if (args[0]->kind != V_NUM) {
             if (p->compile_only) {
                 return v_null();
             }
-            fail(p, "Usage: Sqrt(x)");
+            eval_fail(p, "Usage: Sqrt(x)");
             return v_null();
         }
-        if (args[0]->n < 0) {
-            if (!p->skip_eval) {
-                fail(p, "Usage: Sqrt(x)");
-            }
+        if (!isfinite(args[0]->n) || args[0]->n < 0) {
+            eval_fail(p, "Usage: Sqrt(x)");
             return v_null();
         }
         return v_num(sqrt(args[0]->n));
@@ -256,25 +270,45 @@ static value *call_func(parser *p, const char *name, value **args, int nargs) {
     if (strcasecmp(name, "Max") == 0 || strcasecmp(name, "Min") == 0 ||
         strcasecmp(name, "Sum") == 0 || strcasecmp(name, "Avg") == 0) {
         if (nargs < 1 && strcasecmp(name, "Avg") != 0) {
-            fail(p, "numeric arguments required");
+            eval_fail(p, "numeric arguments required");
             return v_null();
         }
-        double acc = 0;
         for (int i = 0; i < nargs; i++) {
             if (args[i]->kind != V_NUM) {
                 if (p->compile_only) {
                     return v_null();
                 }
-                fail(p, "numeric arguments required");
+                eval_fail(p, "numeric arguments required");
+                return v_null();
+            }
+            if (!isfinite(args[i]->n)) {
+                eval_fail(p, "numeric arguments must be finite");
                 return v_null();
             }
         }
-        acc = nargs ? args[0]->n : 0;
-        for (int i = 1; i < nargs; i++) {
-            if (args[i]->kind != V_NUM) {
-                fail(p, "numeric arguments required");
+        if (strcasecmp(name, "Avg") == 0) {
+            if (nargs == 0) {
+                return v_num(0);
+            }
+            double sum = 0;
+            for (int i = 0; i < nargs; i++) {
+                sum += args[i]->n;
+            }
+            if (isfinite(sum)) {
+                return v_num(sum / (double)nargs);
+            }
+            double avg = 0;
+            for (int i = 0; i < nargs; i++) {
+                avg += args[i]->n / (double)nargs;
+            }
+            if (!isfinite(avg)) {
+                eval_fail(p, "Avg result is not finite");
                 return v_null();
             }
+            return v_num(avg);
+        }
+        double acc = nargs ? args[0]->n : 0;
+        for (int i = 1; i < nargs; i++) {
             if (strcasecmp(name, "Max") == 0) {
                 if (args[i]->n > acc) {
                     acc = args[i]->n;
@@ -289,19 +323,16 @@ static value *call_func(parser *p, const char *name, value **args, int nargs) {
         }
         if (strcasecmp(name, "Sum") == 0) {
             if (!isfinite(acc)) {
-                fail(p, "Sum result is not finite");
+                eval_fail(p, "Sum result is not finite");
                 return v_null();
             }
             return v_num(nargs ? acc : 0);
-        }
-        if (strcasecmp(name, "Avg") == 0) {
-            return v_num(nargs ? acc / nargs : 0);
         }
         return v_num(acc);
     }
     if (strcasecmp(name, "IsSubSet") == 0) {
         if (nargs != 2) {
-            fail(p, "Usage: IsSubSet(a,b)");
+            eval_fail(p, "Usage: IsSubSet(a,b)");
             return v_null();
         }
         if (p->compile_only) {
@@ -341,7 +372,7 @@ static value *parse_primary(parser *p) {
     }
     char c = p->src[p->i];
     if (!c) {
-        fail(p, "Unexpected end of expression");
+        syntax_fail(p, "Unexpected end of expression");
         return v_null();
     }
     if (c == '(') {
@@ -357,19 +388,19 @@ static value *parse_primary(parser *p) {
             while (p->src[p->i] == ',') {
                 p->i++;
                 if (arr->nitems >= 32) {
-                    fail(p, "too many array items");
+                    syntax_fail(p, "too many array items");
                     break;
                 }
                 arr->items[arr->nitems++] = parse_expr(p);
                 skip(p);
             }
             if (!eat(p, ")")) {
-                fail(p, "Expected ')'");
+                syntax_fail(p, "Expected ')'");
             }
             return arr;
         }
         if (!eat(p, ")")) {
-            fail(p, "Expected ')'");
+            syntax_fail(p, "Expected ')'");
         }
         return v;
     }
@@ -388,7 +419,7 @@ static value *parse_primary(parser *p) {
         if (p->src[p->i] == quote) {
             p->i++;
         } else {
-            fail(p, "Unterminated string");
+            syntax_fail(p, "Unterminated string");
         }
         double d;
         if (parse_datetime(buf, &d)) {
@@ -412,6 +443,8 @@ static value *parse_primary(parser *p) {
             }
             if (p->src[p->i] == ']') {
                 p->i++;
+            } else {
+                syntax_fail(p, "Unterminated bracketed identifier");
             }
         } else {
             while ((isalnum((unsigned char)p->src[p->i]) || p->src[p->i] == '_' || p->src[p->i] == '.') && n < 255) {
@@ -434,7 +467,7 @@ static value *parse_primary(parser *p) {
             if (p->src[p->i] != ')') {
                 for (;;) {
                     if (nargs >= 32) {
-                        fail(p, "too many arguments");
+                        syntax_fail(p, "too many arguments");
                         break;
                     }
                     args[nargs++] = parse_expr(p);
@@ -447,7 +480,7 @@ static value *parse_primary(parser *p) {
                 }
             }
             if (!eat(p, ")")) {
-                fail(p, "Expected ')' after function arguments");
+                syntax_fail(p, "Expected ')' after function arguments");
             }
             value *r = call_func(p, name, args, nargs);
             for (int i = 0; i < nargs; i++) {
@@ -461,7 +494,7 @@ static value *parse_primary(parser *p) {
         }
         return from_json(attr);
     }
-    fail(p, "Unexpected token");
+    syntax_fail(p, "Unexpected token");
     p->i++;
     return v_null();
 }
@@ -486,7 +519,7 @@ static value *parse_unary(parser *p) {
                     value_free(v);
                     return v_null();
                 }
-                fail(p, "Unary '-' requires a number");
+                eval_fail(p, "Unary '-' requires a number");
                 value_free(v);
                 return v_null();
             }
@@ -511,7 +544,7 @@ static value *parse_mul(parser *p) {
             value *right = parse_unary(p);
             if (left->kind != V_NUM || right->kind != V_NUM) {
                 if (!p->compile_only) {
-                    fail(p, "exponent requires numbers");
+                    eval_fail(p, "exponent requires numbers");
                 }
             } else {
                 double n = pow(left->n, right->n);
@@ -525,7 +558,7 @@ static value *parse_mul(parser *p) {
         value *right = parse_unary(p);
         if (left->kind != V_NUM || right->kind != V_NUM) {
             if (!p->compile_only) {
-                fail(p, "arithmetic requires numbers");
+                eval_fail(p, "arithmetic requires numbers");
             }
         } else {
             double n = 0;
@@ -567,7 +600,7 @@ static value *parse_add(parser *p) {
                     value_free(right);
                     continue;
                 }
-                fail(p, "invalid operands for + or -");
+                eval_fail(p, "invalid operands for + or -");
                 value_free(right);
                 continue;
             }
@@ -582,7 +615,7 @@ static value *parse_add(parser *p) {
             value_free(left);
             left = v_null();
         } else {
-            fail(p, "invalid operands for + or -");
+            eval_fail(p, "invalid operands for + or -");
         }
         value_free(right);
     }
@@ -641,7 +674,7 @@ static value *parse_cmp(parser *p) {
                         PCRE2_SIZE erroff;
                         pcre2_code *re = pcre2_compile((PCRE2_SPTR)right->s, PCRE2_ZERO_TERMINATED, 0, &errcode, &erroff, NULL);
                         if (!re) {
-                            fail(p, "invalid regular expression");
+                            syntax_fail(p, "invalid regular expression");
                         } else {
                             pcre2_code_free(re);
                         }
@@ -650,12 +683,12 @@ static value *parse_cmp(parser *p) {
                 } else if (p->skip_eval) {
                     res = 0;
                 } else if (left->kind != V_STR || right->kind != V_STR) {
-                    fail(p, "regex requires strings");
+                    eval_fail(p, "regex requires strings");
                     res = 0;
                 } else {
                     int matched = regex_match_cond(right->s, left->s);
                     if (matched < 0) {
-                        fail(p, "invalid regular expression");
+                        eval_fail(p, "regular expression match failed");
                         res = 0;
                     } else {
                         res = strcmp(ops[i], "=~") == 0 ? matched : !matched;
@@ -694,7 +727,9 @@ static value *parse_cmp(parser *p) {
                     break;
                 }
             }
-            eat(p, ")");
+            if (!eat(p, ")")) {
+                syntax_fail(p, "Expected ')'");
+            }
             value_free(left);
             return v_bool(found);
         }

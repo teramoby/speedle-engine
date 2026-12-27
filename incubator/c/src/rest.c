@@ -2,6 +2,7 @@
 #include "speedle.h"
 
 #include <arpa/inet.h>
+#include <ctype.h>
 #include <microhttpd.h>
 #include <netinet/in.h>
 #include <stdio.h>
@@ -60,6 +61,15 @@ static enum MHD_Result send_empty(struct MHD_Connection *conn, int status) {
     struct MHD_Response *resp = MHD_create_response_from_buffer(0, (void *)"", MHD_RESPMEM_PERSISTENT);
     add_cors_headers(resp);
     enum MHD_Result ret = MHD_queue_response(conn, (unsigned int)status, resp);
+    MHD_destroy_response(resp);
+    return ret;
+}
+
+static enum MHD_Result send_empty_array(struct MHD_Connection *conn) {
+    struct MHD_Response *resp = MHD_create_response_from_buffer(2, (void *)"[]", MHD_RESPMEM_PERSISTENT);
+    MHD_add_response_header(resp, "Content-Type", "application/json; charset=UTF-8");
+    add_cors_headers(resp);
+    enum MHD_Result ret = MHD_queue_response(conn, MHD_HTTP_OK, resp);
     MHD_destroy_response(resp);
     return ret;
 }
@@ -196,11 +206,7 @@ static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *metho
         if (n == 3 && strcmp(method, "GET") == 0) {
             spdl_store *st = file_store_snapshot(ctx->store);
             if (st->nservices == 0) {
-                struct MHD_Response *resp = MHD_create_response_from_buffer(2, (void *)"[]", MHD_RESPMEM_PERSISTENT);
-                MHD_add_response_header(resp, "Content-Type", "application/json; charset=UTF-8");
-                enum MHD_Result r = MHD_queue_response(conn, MHD_HTTP_OK, resp);
-                MHD_destroy_response(resp);
-                return r;
+                return send_empty_array(conn);
             }
             json_t *arr = json_array();
             for (int i = 0; i < st->nservices; i++) {
@@ -308,11 +314,7 @@ static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *metho
                     return send_error(conn, &err);
                 }
                 if (s->npolicies == 0) {
-                    struct MHD_Response *resp = MHD_create_response_from_buffer(2, (void *)"[]", MHD_RESPMEM_PERSISTENT);
-                    MHD_add_response_header(resp, "Content-Type", "application/json; charset=UTF-8");
-                    enum MHD_Result r = MHD_queue_response(conn, MHD_HTTP_OK, resp);
-                    MHD_destroy_response(resp);
-                    return r;
+                    return send_empty_array(conn);
                 }
                 json_t *arr = json_array();
                 for (int i = 0; i < s->npolicies; i++) {
@@ -400,11 +402,7 @@ static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *metho
                     return send_error(conn, &err);
                 }
                 if (s->nrole_policies == 0) {
-                    struct MHD_Response *resp = MHD_create_response_from_buffer(2, (void *)"[]", MHD_RESPMEM_PERSISTENT);
-                    MHD_add_response_header(resp, "Content-Type", "application/json; charset=UTF-8");
-                    enum MHD_Result r = MHD_queue_response(conn, MHD_HTTP_OK, resp);
-                    MHD_destroy_response(resp);
-                    return r;
+                    return send_empty_array(conn);
                 }
                 json_t *arr = json_array();
                 for (int i = 0; i < s->nrole_policies; i++) {
@@ -484,11 +482,7 @@ static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *metho
         if (n == 3 && strcmp(method, "GET") == 0) {
             spdl_store *st = file_store_snapshot(ctx->store);
             if (st->nfunctions == 0) {
-                struct MHD_Response *resp = MHD_create_response_from_buffer(2, (void *)"[]", MHD_RESPMEM_PERSISTENT);
-                MHD_add_response_header(resp, "Content-Type", "application/json; charset=UTF-8");
-                enum MHD_Result r = MHD_queue_response(conn, MHD_HTTP_OK, resp);
-                MHD_destroy_response(resp);
-                return r;
+                return send_empty_array(conn);
             }
             json_t *arr = json_array();
             for (int i = 0; i < st->nfunctions; i++) {
@@ -577,12 +571,7 @@ static enum MHD_Result handle_pms(struct MHD_Connection *conn, const char *metho
 
     if (strcmp(parts[2], "discover-request") == 0 || strcmp(parts[2], "discover-policy") == 0) {
         if (strcmp(method, "GET") == 0) {
-            struct MHD_Response *resp = MHD_create_response_from_buffer(2, (void *)"[]", MHD_RESPMEM_PERSISTENT);
-            MHD_add_response_header(resp, "Content-Type", "application/json; charset=UTF-8");
-            add_cors_headers(resp);
-            enum MHD_Result r = MHD_queue_response(conn, MHD_HTTP_OK, resp);
-            MHD_destroy_response(resp);
-            return r;
+            return send_empty_array(conn);
         }
         if (strcmp(method, "DELETE") == 0) {
             return send_empty(conn, MHD_HTTP_NO_CONTENT);
@@ -650,12 +639,7 @@ static enum MHD_Result handle_ads(struct MHD_Connection *conn, const char *metho
         if (json_array_size(out) == 0) {
             json_decref(out);
             ads_request_free(req);
-            struct MHD_Response *resp = MHD_create_response_from_buffer(2, (void *)"[]", MHD_RESPMEM_PERSISTENT);
-            MHD_add_response_header(resp, "Content-Type", "application/json; charset=UTF-8");
-            add_cors_headers(resp);
-            ret = MHD_queue_response(conn, MHD_HTTP_OK, resp);
-            MHD_destroy_response(resp);
-            return ret;
+            return send_empty_array(conn);
         }
         ret = send_json(conn, MHD_HTTP_OK, out);
         json_decref(out);
@@ -668,12 +652,7 @@ static enum MHD_Result handle_ads(struct MHD_Connection *conn, const char *metho
         if (json_array_size(out) == 0) {
             json_decref(out);
             ads_request_free(req);
-            struct MHD_Response *resp = MHD_create_response_from_buffer(2, (void *)"[]", MHD_RESPMEM_PERSISTENT);
-            MHD_add_response_header(resp, "Content-Type", "application/json; charset=UTF-8");
-            add_cors_headers(resp);
-            ret = MHD_queue_response(conn, MHD_HTTP_OK, resp);
-            MHD_destroy_response(resp);
-            return ret;
+            return send_empty_array(conn);
         }
         ret = send_json(conn, MHD_HTTP_OK, out);
         json_decref(out);
@@ -731,48 +710,151 @@ static enum MHD_Result handler(void *cls, struct MHD_Connection *conn, const cha
     return r;
 }
 
-static int parse_endpoint(const char *endpoint, int defport, char *host, size_t host_len, int *port) {
+int spdl_parse_bool_str(const char *v, int *out) {
+    if (!v || !out) {
+        return -1;
+    }
+    if (strcmp(v, "1") == 0 || strcmp(v, "t") == 0 || strcmp(v, "T") == 0 ||
+        strcmp(v, "true") == 0 || strcmp(v, "TRUE") == 0 || strcmp(v, "True") == 0) {
+        *out = 1;
+        return 0;
+    }
+    if (strcmp(v, "0") == 0 || strcmp(v, "f") == 0 || strcmp(v, "F") == 0 ||
+        strcmp(v, "false") == 0 || strcmp(v, "FALSE") == 0 || strcmp(v, "False") == 0) {
+        *out = 0;
+        return 0;
+    }
+    return -1;
+}
+
+static int parse_port_str(const char *s, int *out) {
+    if (!s || !s[0]) {
+        return -1;
+    }
+    long val = 0;
+    for (const char *p = s; *p; p++) {
+        if (!isdigit((unsigned char)*p)) {
+            return -1;
+        }
+        val = val * 10 + (*p - '0');
+        if (val > 65535) {
+            return -1;
+        }
+    }
+    *out = (int)val;
+    return 0;
+}
+
+int spdl_parse_loopback_endpoint(const char *endpoint, int defport, char *host, size_t host_len, int *port, int *is_ipv6) {
+    if (!host || host_len < 16 || !port || !is_ipv6) {
+        return -1;
+    }
     *port = defport;
-    snprintf(host, host_len, "0.0.0.0");
+    *is_ipv6 = 0;
+    snprintf(host, host_len, "127.0.0.1");
     if (!endpoint || !endpoint[0]) {
         return 0;
     }
-    const char *colon = strrchr(endpoint, ':');
-    if (!colon) {
-        *port = atoi(endpoint);
+    if (endpoint[0] == '[') {
+        const char *rb = strchr(endpoint + 1, ']');
+        if (!rb) {
+            return -1;
+        }
+        size_t n = (size_t)(rb - (endpoint + 1));
+        if (n == 0 || n >= host_len) {
+            return -1;
+        }
+        memcpy(host, endpoint + 1, n);
+        host[n] = 0;
+        if (rb[1] == ':') {
+            if (parse_port_str(rb + 2, port) != 0) {
+                return -1;
+            }
+        } else if (rb[1] != 0) {
+            return -1;
+        }
+    } else {
+        const char *colon = strrchr(endpoint, ':');
+        if (!colon) {
+            if (parse_port_str(endpoint, port) != 0) {
+                return -1;
+            }
+        } else {
+            if (parse_port_str(colon + 1, port) != 0) {
+                return -1;
+            }
+            if (colon != endpoint) {
+                size_t n = (size_t)(colon - endpoint);
+                if (n >= host_len) {
+                    return -1;
+                }
+                memcpy(host, endpoint, n);
+                host[n] = 0;
+            }
+        }
+    }
+    if (strcasecmp(host, "localhost") == 0) {
+        snprintf(host, host_len, "127.0.0.1");
+        *is_ipv6 = 0;
         return 0;
     }
-    *port = atoi(colon + 1);
-    if (colon != endpoint) {
-        size_t n = (size_t)(colon - endpoint);
-        if (n >= host_len) {
-            n = host_len - 1;
+    struct in_addr a4;
+    if (inet_pton(AF_INET, host, &a4) == 1) {
+        if ((ntohl(a4.s_addr) & 0xff000000u) != 0x7f000000u) {
+            return -1;
         }
-        memcpy(host, endpoint, n);
-        host[n] = 0;
+        *is_ipv6 = 0;
+        return 0;
     }
-    return 0;
+    struct in6_addr a6;
+    if (inet_pton(AF_INET6, host, &a6) == 1) {
+        if (!IN6_IS_ADDR_LOOPBACK(&a6)) {
+            return -1;
+        }
+        *is_ipv6 = 1;
+        return 0;
+    }
+    return -1;
 }
 
 static int serve(server_ctx *ctx, const char *endpoint, int defport) {
     char host[128];
     int port = defport;
-    parse_endpoint(endpoint, defport, host, sizeof(host), &port);
-    struct sockaddr_in addr;
-    memset(&addr, 0, sizeof(addr));
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons((uint16_t)port);
-    if (inet_pton(AF_INET, host, &addr.sin_addr) != 1) {
-        fprintf(stderr, "invalid listen address %s\n", endpoint);
+    int is_ipv6 = 0;
+    if (spdl_parse_loopback_endpoint(endpoint, defport, host, sizeof(host), &port, &is_ipv6) != 0) {
+        fprintf(stderr, "C rewrite insecure mode only allows loopback listen endpoints; refusing %s\n",
+                endpoint ? endpoint : "");
         return 1;
     }
-    struct MHD_Daemon *d = MHD_start_daemon(MHD_USE_INTERNAL_POLLING_THREAD, (uint16_t)port, NULL, NULL, &handler, ctx,
-                                            MHD_OPTION_SOCK_ADDR, (struct sockaddr *)&addr, MHD_OPTION_END);
+    struct MHD_Daemon *d = NULL;
+    if (is_ipv6) {
+        struct sockaddr_in6 addr6;
+        memset(&addr6, 0, sizeof(addr6));
+        addr6.sin6_family = AF_INET6;
+        addr6.sin6_port = htons((uint16_t)port);
+        if (inet_pton(AF_INET6, host, &addr6.sin6_addr) != 1) {
+            fprintf(stderr, "invalid listen address %s\n", endpoint);
+            return 1;
+        }
+        d = MHD_start_daemon(MHD_USE_INTERNAL_POLLING_THREAD | MHD_USE_IPv6, (uint16_t)port, NULL, NULL, &handler, ctx,
+                             MHD_OPTION_SOCK_ADDR, (struct sockaddr *)&addr6, MHD_OPTION_END);
+    } else {
+        struct sockaddr_in addr;
+        memset(&addr, 0, sizeof(addr));
+        addr.sin_family = AF_INET;
+        addr.sin_port = htons((uint16_t)port);
+        if (inet_pton(AF_INET, host, &addr.sin_addr) != 1) {
+            fprintf(stderr, "invalid listen address %s\n", endpoint);
+            return 1;
+        }
+        d = MHD_start_daemon(MHD_USE_INTERNAL_POLLING_THREAD, (uint16_t)port, NULL, NULL, &handler, ctx,
+                             MHD_OPTION_SOCK_ADDR, (struct sockaddr *)&addr, MHD_OPTION_END);
+    }
     if (!d) {
         fprintf(stderr, "failed to listen on %s\n", endpoint);
         return 1;
     }
-    fprintf(stderr, "listening on port %d\n", port);
+    fprintf(stderr, "listening on %s:%d\n", host, port);
     for (;;) {
         sleep(3600);
     }

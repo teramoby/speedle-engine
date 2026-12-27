@@ -27,6 +27,9 @@ int evaluator_reload(evaluator *e, spdl_error *err) {
     return file_store_reload(e->store, err);
 }
 
+#define SPDL_PCRE2_MATCH_LIMIT 100000u
+#define SPDL_PCRE2_DEPTH_LIMIT 1000u
+
 static int regex_match(const char *expr, const char *s) {
     int errcode;
     PCRE2_SIZE erroff;
@@ -35,7 +38,20 @@ static int regex_match(const char *expr, const char *s) {
         return 0;
     }
     pcre2_match_data *md = pcre2_match_data_create_from_pattern(re, NULL);
-    int rc = pcre2_match(re, (PCRE2_SPTR)s, PCRE2_ZERO_TERMINATED, 0, 0, md, NULL);
+    if (!md) {
+        pcre2_code_free(re);
+        return 0;
+    }
+    pcre2_match_context *mctx = pcre2_match_context_create(NULL);
+    if (!mctx) {
+        pcre2_match_data_free(md);
+        pcre2_code_free(re);
+        return 0;
+    }
+    pcre2_set_match_limit(mctx, SPDL_PCRE2_MATCH_LIMIT);
+    pcre2_set_depth_limit(mctx, SPDL_PCRE2_DEPTH_LIMIT);
+    int rc = pcre2_match(re, (PCRE2_SPTR)s, PCRE2_ZERO_TERMINATED, 0, 0, md, mctx);
+    pcre2_match_context_free(mctx);
     pcre2_match_data_free(md);
     pcre2_code_free(re);
     return rc >= 0;

@@ -194,6 +194,8 @@ json_t *evaluator_granted_permissions(evaluator *e, ads_request *req, spdl_error
 int condexpr_eval_bool(const char *expr, json_t *attrs, int *result, spdl_error *err);
 
 /* HTTP servers */
+int spdl_parse_bool_str(const char *v, int *out);
+int spdl_parse_loopback_endpoint(const char *endpoint, int defport, char *host, size_t host_len, int *port, int *is_ipv6);
 int pms_serve(file_store *store, const char *endpoint);
 int ads_serve(file_store *store, const char *endpoint);
 

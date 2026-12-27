@@ -35,7 +35,7 @@ tests/test_main.o: tests/test_main.c include/speedle.h
 speedle-unit-tests: $(OBJ) tests/test_main.o
 	$(CC) $(CFLAGS) -o $@ $^ $(LIBS)
 
-test: speedle-unit-tests
+test: all speedle-unit-tests
 	./speedle-unit-tests
 
 install: all

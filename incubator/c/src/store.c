@@ -21,8 +21,8 @@ static int ends_with(const char *s, const char *suf) {
     return n >= m && strcmp(s + n - m, suf) == 0;
 }
 
-static int write_store(file_store *s, spdl_error *err) {
-    json_t *j = store_to_json(s->data);
+static int write_store_data(const char *path, const spdl_store *data, spdl_error *err) {
+    json_t *j = store_to_json(data);
     char *text = json_dumps(j, JSON_INDENT(4) | JSON_PRESERVE_ORDER);
     json_decref(j);
     if (!text) {
@@ -33,7 +33,7 @@ static int write_store(file_store *s, spdl_error *err) {
         return -1;
     }
     char tmp[4096];
-    if (snprintf(tmp, sizeof(tmp), "%s.tmp.XXXXXX", s->path) >= (int)sizeof(tmp)) {
+    if (snprintf(tmp, sizeof(tmp), "%s.tmp.XXXXXX", path) >= (int)sizeof(tmp)) {
         free(text);
         if (err) {
             err->code = ERR_STORE;
@@ -77,7 +77,7 @@ static int write_store(file_store *s, spdl_error *err) {
         }
         return -1;
     }
-    if (rename(tmp, s->path) != 0) {
+    if (rename(tmp, path) != 0) {
         unlink(tmp);
         if (err) {
             err->code = ERR_STORE;
@@ -85,6 +85,34 @@ static int write_store(file_store *s, spdl_error *err) {
         }
         return -1;
     }
+    return 0;
+}
+
+static spdl_store *clone_store(const spdl_store *src, spdl_error *err) {
+    json_t *j = store_to_json(src);
+    if (!j) {
+        if (err) {
+            err->code = ERR_STORE;
+            snprintf(err->message, sizeof(err->message), "failed to snapshot policy store");
+        }
+        return NULL;
+    }
+    spdl_store *copy = store_from_json(j);
+    json_decref(j);
+    if (!copy && err) {
+        err->code = ERR_STORE;
+        snprintf(err->message, sizeof(err->message), "failed to snapshot policy store");
+    }
+    return copy;
+}
+
+static int commit_store(file_store *s, spdl_store *cand, spdl_error *err) {
+    if (write_store_data(s->path, cand, err) != 0) {
+        store_free(cand);
+        return -1;
+    }
+    store_free(s->data);
+    s->data = cand;
     return 0;
 }
 
@@ -408,45 +436,65 @@ int file_store_create_service(file_store *s, spdl_service *svc, spdl_error *err)
         }
         return -1;
     }
-    assign_ids_service(svc);
+    spdl_store *cand = clone_store(s->data, err);
+    if (!cand) {
+        return -1;
+    }
     json_t *j = service_to_json(svc);
     spdl_service *copy = service_from_json(j);
     json_decref(j);
-    s->data->services = realloc(s->data->services, (size_t)(s->data->nservices + 1) * sizeof(spdl_service *));
-    s->data->services[s->data->nservices++] = copy;
-    return write_store(s, err);
+    if (!copy) {
+        store_free(cand);
+        if (err) {
+            err->code = ERR_STORE;
+            snprintf(err->message, sizeof(err->message), "failed to clone service");
+        }
+        return -1;
+    }
+    assign_ids_service(copy);
+    cand->services = realloc(cand->services, (size_t)(cand->nservices + 1) * sizeof(spdl_service *));
+    cand->services[cand->nservices++] = copy;
+    return commit_store(s, cand, err);
 }
 
 int file_store_delete_service(file_store *s, const char *name, spdl_error *err) {
-    int found = -1;
-    for (int i = 0; i < s->data->nservices; i++) {
-        if (s->data->services[i]->name && strcmp(s->data->services[i]->name, name) == 0) {
-            found = i;
-            break;
-        }
-    }
-    if (found < 0) {
+    if (!find_service(s->data, name)) {
         if (err) {
             err->code = ERR_NOT_FOUND;
             snprintf(err->message, sizeof(err->message), "service \"%s\" is not found", name);
         }
         return -1;
     }
-    service_free(s->data->services[found]);
-    memmove(&s->data->services[found], &s->data->services[found + 1],
-            (size_t)(s->data->nservices - found - 1) * sizeof(spdl_service *));
-    s->data->nservices--;
-    return write_store(s, err);
+    spdl_store *cand = clone_store(s->data, err);
+    if (!cand) {
+        return -1;
+    }
+    int found = -1;
+    for (int i = 0; i < cand->nservices; i++) {
+        if (cand->services[i]->name && strcmp(cand->services[i]->name, name) == 0) {
+            found = i;
+            break;
+        }
+    }
+    service_free(cand->services[found]);
+    memmove(&cand->services[found], &cand->services[found + 1],
+            (size_t)(cand->nservices - found - 1) * sizeof(spdl_service *));
+    cand->nservices--;
+    return commit_store(s, cand, err);
 }
 
 int file_store_delete_services(file_store *s, spdl_error *err) {
-    for (int i = 0; i < s->data->nservices; i++) {
-        service_free(s->data->services[i]);
+    spdl_store *cand = clone_store(s->data, err);
+    if (!cand) {
+        return -1;
     }
-    free(s->data->services);
-    s->data->services = NULL;
-    s->data->nservices = 0;
-    return write_store(s, err);
+    for (int i = 0; i < cand->nservices; i++) {
+        service_free(cand->services[i]);
+    }
+    free(cand->services);
+    cand->services = NULL;
+    cand->nservices = 0;
+    return commit_store(s, cand, err);
 }
 
 spdl_service *file_store_get_service(file_store *s, const char *name, spdl_error *err) {
@@ -459,24 +507,36 @@ spdl_service *file_store_get_service(file_store *s, const char *name, spdl_error
 }
 
 int file_store_create_policy(file_store *s, const char *svcname, spdl_policy *p, spdl_policy **out, spdl_error *err) {
-    spdl_service *svc = find_service(s->data, svcname);
-    if (!svc) {
+    if (!find_service(s->data, svcname)) {
         if (err) {
             err->code = ERR_NOT_FOUND;
             snprintf(err->message, sizeof(err->message), "service \"%s\" is not found", svcname);
         }
         return -1;
     }
+    spdl_store *cand = clone_store(s->data, err);
+    if (!cand) {
+        return -1;
+    }
+    spdl_service *svc = find_service(cand, svcname);
     json_t *j = policy_to_json(p);
     spdl_policy *copy = policy_from_json(j);
     json_decref(j);
+    if (!copy) {
+        store_free(cand);
+        if (err) {
+            err->code = ERR_STORE;
+            snprintf(err->message, sizeof(err->message), "failed to clone policy");
+        }
+        return -1;
+    }
     char id[21];
     suid_new(id);
     free(copy->id);
     copy->id = spdl_strdup(id);
     svc->policies = realloc(svc->policies, (size_t)(svc->npolicies + 1) * sizeof(spdl_policy *));
     svc->policies[svc->npolicies++] = copy;
-    if (write_store(s, err) != 0) {
+    if (commit_store(s, cand, err) != 0) {
         return -1;
     }
     if (out) {
@@ -510,29 +570,38 @@ int file_store_delete_policy(file_store *s, const char *svcname, const char *id,
         }
         return -1;
     }
-    policy_free(svc->policies[found]);
-    memmove(&svc->policies[found], &svc->policies[found + 1],
-            (size_t)(svc->npolicies - found - 1) * sizeof(spdl_policy *));
-    svc->npolicies--;
-    return write_store(s, err);
+    spdl_store *cand = clone_store(s->data, err);
+    if (!cand) {
+        return -1;
+    }
+    spdl_service *csvc = find_service(cand, svcname);
+    policy_free(csvc->policies[found]);
+    memmove(&csvc->policies[found], &csvc->policies[found + 1],
+            (size_t)(csvc->npolicies - found - 1) * sizeof(spdl_policy *));
+    csvc->npolicies--;
+    return commit_store(s, cand, err);
 }
 
 int file_store_delete_policies(file_store *s, const char *svcname, spdl_error *err) {
-    spdl_service *svc = find_service(s->data, svcname);
-    if (!svc) {
+    if (!find_service(s->data, svcname)) {
         if (err) {
             err->code = ERR_NOT_FOUND;
             snprintf(err->message, sizeof(err->message), "service \"%s\" is not found", svcname);
         }
         return -1;
     }
+    spdl_store *cand = clone_store(s->data, err);
+    if (!cand) {
+        return -1;
+    }
+    spdl_service *svc = find_service(cand, svcname);
     for (int i = 0; i < svc->npolicies; i++) {
         policy_free(svc->policies[i]);
     }
     free(svc->policies);
     svc->policies = NULL;
     svc->npolicies = 0;
-    return write_store(s, err);
+    return commit_store(s, cand, err);
 }
 
 spdl_policy *file_store_get_policy(file_store *s, const char *svcname, const char *id, spdl_error *err) {
@@ -557,24 +626,36 @@ spdl_policy *file_store_get_policy(file_store *s, const char *svcname, const cha
 }
 
 int file_store_create_role_policy(file_store *s, const char *svcname, spdl_role_policy *p, spdl_role_policy **out, spdl_error *err) {
-    spdl_service *svc = find_service(s->data, svcname);
-    if (!svc) {
+    if (!find_service(s->data, svcname)) {
         if (err) {
             err->code = ERR_NOT_FOUND;
             snprintf(err->message, sizeof(err->message), "service \"%s\" is not found", svcname);
         }
         return -1;
     }
+    spdl_store *cand = clone_store(s->data, err);
+    if (!cand) {
+        return -1;
+    }
+    spdl_service *svc = find_service(cand, svcname);
     json_t *j = role_policy_to_json(p);
     spdl_role_policy *copy = role_policy_from_json(j);
     json_decref(j);
+    if (!copy) {
+        store_free(cand);
+        if (err) {
+            err->code = ERR_STORE;
+            snprintf(err->message, sizeof(err->message), "failed to clone role policy");
+        }
+        return -1;
+    }
     char id[21];
     suid_new(id);
     free(copy->id);
     copy->id = spdl_strdup(id);
     svc->role_policies = realloc(svc->role_policies, (size_t)(svc->nrole_policies + 1) * sizeof(spdl_role_policy *));
     svc->role_policies[svc->nrole_policies++] = copy;
-    if (write_store(s, err) != 0) {
+    if (commit_store(s, cand, err) != 0) {
         return -1;
     }
     if (out) {
@@ -608,29 +689,38 @@ int file_store_delete_role_policy(file_store *s, const char *svcname, const char
         }
         return -1;
     }
-    role_policy_free(svc->role_policies[found]);
-    memmove(&svc->role_policies[found], &svc->role_policies[found + 1],
-            (size_t)(svc->nrole_policies - found - 1) * sizeof(spdl_role_policy *));
-    svc->nrole_policies--;
-    return write_store(s, err);
+    spdl_store *cand = clone_store(s->data, err);
+    if (!cand) {
+        return -1;
+    }
+    spdl_service *csvc = find_service(cand, svcname);
+    role_policy_free(csvc->role_policies[found]);
+    memmove(&csvc->role_policies[found], &csvc->role_policies[found + 1],
+            (size_t)(csvc->nrole_policies - found - 1) * sizeof(spdl_role_policy *));
+    csvc->nrole_policies--;
+    return commit_store(s, cand, err);
 }
 
 int file_store_delete_role_policies(file_store *s, const char *svcname, spdl_error *err) {
-    spdl_service *svc = find_service(s->data, svcname);
-    if (!svc) {
+    if (!find_service(s->data, svcname)) {
         if (err) {
             err->code = ERR_NOT_FOUND;
             snprintf(err->message, sizeof(err->message), "service \"%s\" is not found", svcname);
         }
         return -1;
     }
+    spdl_store *cand = clone_store(s->data, err);
+    if (!cand) {
+        return -1;
+    }
+    spdl_service *svc = find_service(cand, svcname);
     for (int i = 0; i < svc->nrole_policies; i++) {
         role_policy_free(svc->role_policies[i]);
     }
     free(svc->role_policies);
     svc->role_policies = NULL;
     svc->nrole_policies = 0;
-    return write_store(s, err);
+    return commit_store(s, cand, err);
 }
 
 spdl_role_policy *file_store_get_role_policy(file_store *s, const char *svcname, const char *id, spdl_error *err) {
@@ -671,12 +761,24 @@ int file_store_create_function(file_store *s, spdl_function *f, spdl_error *err)
             return -1;
         }
     }
+    spdl_store *cand = clone_store(s->data, err);
+    if (!cand) {
+        return -1;
+    }
     json_t *j = function_to_json(f);
     spdl_function *copy = function_from_json(j);
     json_decref(j);
-    s->data->functions = realloc(s->data->functions, (size_t)(s->data->nfunctions + 1) * sizeof(spdl_function *));
-    s->data->functions[s->data->nfunctions++] = copy;
-    return write_store(s, err);
+    if (!copy) {
+        store_free(cand);
+        if (err) {
+            err->code = ERR_STORE;
+            snprintf(err->message, sizeof(err->message), "failed to clone function");
+        }
+        return -1;
+    }
+    cand->functions = realloc(cand->functions, (size_t)(cand->nfunctions + 1) * sizeof(spdl_function *));
+    cand->functions[cand->nfunctions++] = copy;
+    return commit_store(s, cand, err);
 }
 
 int file_store_delete_function(file_store *s, const char *name, spdl_error *err) {
@@ -694,21 +796,29 @@ int file_store_delete_function(file_store *s, const char *name, spdl_error *err)
         }
         return -1;
     }
-    function_free(s->data->functions[found]);
-    memmove(&s->data->functions[found], &s->data->functions[found + 1],
-            (size_t)(s->data->nfunctions - found - 1) * sizeof(spdl_function *));
-    s->data->nfunctions--;
-    return write_store(s, err);
+    spdl_store *cand = clone_store(s->data, err);
+    if (!cand) {
+        return -1;
+    }
+    function_free(cand->functions[found]);
+    memmove(&cand->functions[found], &cand->functions[found + 1],
+            (size_t)(cand->nfunctions - found - 1) * sizeof(spdl_function *));
+    cand->nfunctions--;
+    return commit_store(s, cand, err);
 }
 
 int file_store_delete_functions(file_store *s, spdl_error *err) {
-    for (int i = 0; i < s->data->nfunctions; i++) {
-        function_free(s->data->functions[i]);
+    spdl_store *cand = clone_store(s->data, err);
+    if (!cand) {
+        return -1;
     }
-    free(s->data->functions);
-    s->data->functions = NULL;
-    s->data->nfunctions = 0;
-    return write_store(s, err);
+    for (int i = 0; i < cand->nfunctions; i++) {
+        function_free(cand->functions[i]);
+    }
+    free(cand->functions);
+    cand->functions = NULL;
+    cand->nfunctions = 0;
+    return commit_store(s, cand, err);
 }
 
 spdl_function *file_store_get_function(file_store *s, const char *name, spdl_error *err) {
