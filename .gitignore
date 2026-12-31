@@ -6,3 +6,13 @@ __pycache__/
 # Go coverage written by scripts/ci/run-go-tests.sh
 coverage.out
 coverage-cli.out
+
+# C rewrite build outputs
+incubator/c/*.o
+incubator/c/src/*.o
+incubator/c/cmd/*.o
+incubator/c/tests/*.o
+incubator/c/speedle-pms
+incubator/c/speedle-ads
+incubator/c/spctl
+incubator/c/speedle-unit-tests
